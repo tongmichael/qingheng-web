@@ -1,10 +1,16 @@
 import { isIndex, type Asset, type Pool, type Quote, type Benchmark } from '../core/types'
 import { quotes, getIndex, getStock, ticker, priceOnly, stockRE } from './providers/sources'
+import { rateStock } from '../core/valuation'
 import { yearChange } from '../core/research'
 import saved from './data/snapshot.json'
 import shanghai from './data/shanghai.json'
 export const seed = { ...saved, benchmark: shanghai } as unknown as Pool
 export { stockRE }
+// The published close archive is read separately from fallback quotes. No fallback flag is cleared.
+export const archiveDate = seed.benchmark.date
+export const archiveBook = new Map(
+  seed.rows.filter((o) => !isIndex(o)).map((o) => [o.code, rateStock(o, archiveDate)]),
+)
 export function snapshot(): Pool {
   return {
     benchmark: { ...seed.benchmark, fallback: true },

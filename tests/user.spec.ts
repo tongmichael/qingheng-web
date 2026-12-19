@@ -5,20 +5,29 @@ test.beforeEach(async ({ page }) => {
   errors.length = 0
   page.on('pageerror', (e) => errors.push(e.message))
   if (!process.env.LIVE)
-    await page.route(/https:\/\/[^/]*(?:gtimg\.cn|csindex\.com\.cn|eastmoney\.com)\//, (route) =>
-      route.abort(),
+    await page.route(
+      /https:\/\/[^/]*(?:gtimg\.cn|csindex\.com\.cn|eastmoney\.com|gold-api\.com|sge\.com\.cn|newyorkfed\.org|treasury\.gov)\//,
+      (route) => route.abort(),
     )
 })
 test.afterEach(() => expect(errors).toEqual([]))
 test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => {
   await p.goto('/')
   await expect(p.locator('.research tbody tr')).toHaveCount(16)
+  await expect(p.locator('.research thead')).toContainText('RSI 14')
+  await expect(p.locator('.research thead')).toContainText('综合分')
+  await expect(p.locator('.research thead')).toContainText('研究信号')
+  await expect(p.locator('main')).not.toContainText('自定义')
+  await p.getByLabel('官方成分筛选').selectOption('H30269')
+  await expect(p.locator('.research tbody')).toContainText('招商银行')
+  await expect(p.locator('.research tbody .name').filter({ hasText: '沪深300' })).toHaveCount(0)
+  await p.getByLabel('官方成分筛选').selectOption('')
   await btn(p, '综合分').hover()
-  await expect(p.getByRole('tooltip')).toContainText('70')
-  await p.locator('td .score').first().hover()
-  await expect(p.getByRole('tooltip')).toContainText('沪深300')
-  await p.locator('.buyTab').click()
-  await expect(p.getByLabel('筛选信号')).toHaveValue('建议买入')
+  await expect(p.getByRole('tooltip')).toContainText('50 分')
+  await p.locator('.research tr').filter({ hasText: '招商银行' }).locator('td .score').hover()
+  await expect(p.getByRole('tooltip')).toContainText('招商银行')
+  await p.locator('.summary button').filter({ hasText: '估值分歧' }).click()
+  await expect(p.getByLabel('筛选信号')).toHaveValue('估值分歧')
   await btn(p, '全部').click()
   await p.getByLabel('搜索标的').fill('000510')
   await expect(btn(p, '深市 000510 股票')).toBeVisible()
@@ -26,8 +35,11 @@ test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => 
   await btn(p, '查询').click()
   const d = p.getByRole('dialog')
   await expect(d).toContainText('招商银行')
-  for (const name of ['估值', '多策略', '风险', '财报']) await btn(p, name).click()
-  await expect(d).toContainText('财务观察分')
+  await btn(p, '估值').click()
+  await expect(d).toContainText('qh-cn-value')
+  await expect(d).toContainText('银行 PB')
+  for (const name of ['多策略', '风险', '财报']) await btn(p, name).click()
+  await expect(d).toContainText('加权 ROE')
   await btn(p, '关闭详情').click()
   await btn(p, '加入自选招商银行').click()
   await p.reload()
@@ -43,11 +55,7 @@ test('普通用户从指数进入 ETF，确认交易，刷新、限仓、T+1、�
   await qty.fill('10000')
   await expect(btn(p, '模拟买入')).toBeDisabled()
   await qty.fill('100')
-  if (!process.env.LIVE) {
-    await p.getByLabel(/只允许/).check()
-    await expect(btn(p, '模拟买入')).toBeDisabled()
-    await p.getByLabel(/只允许/).uncheck()
-  }
+  await expect(p.getByLabel(/只允许/)).toHaveCount(0)
   p.once('dialog', (d) => d.dismiss())
   await btn(p, '模拟买入').click()
   await expect(p.getByText('暂无持仓。', { exact: false })).toBeVisible()
@@ -72,7 +80,11 @@ test('修改风险参数、验证保存和回测切换', async ({ page: p }) => 
   await btn(p, '保存参数').click()
   await p.reload()
   await expect(p.getByLabel('权益上限 (%)', { exact: true })).toHaveValue('23')
-  await p.getByRole('link', { name: '策略回测' }).click()
+  await btn(p, '压力测试').click()
+  await expect(p.locator('main')).toContainText('按权益上限测算')
+  await btn(p, '策略回测').click()
+  await p.getByLabel('分批次数').fill('8')
+  await expect(p.locator('.choice').nth(1)).toContainText('分 8 个月建仓')
   await expect(p.getByLabel('目标权益仓位')).toHaveValue('23')
   await p.getByLabel('权益资产', { exact: true }).selectOption('2')
   await p.getByLabel('防守资产', { exact: true }).selectOption('bond')
@@ -81,6 +93,41 @@ test('修改风险参数、验证保存和回测切换', async ({ page: p }) => 
   await btn(p, '历史回撤').click()
   await expect(p.locator('tbody tr')).toHaveCount(7)
   await expect(p.locator('main')).not.toContainText('NaN')
+})
+test('黄金切换、报价时间、美元与利率、明细和导出', async ({ page: p }) => {
+  await p.goto('/#/gold')
+  await expect(p.locator('.goldChart h2')).toContainText('Au99.99')
+  await expect(p.locator('.goldRank')).toContainText('价格分位')
+  await expect(p.locator('.goldStats')).toContainText('联邦基金')
+  await expect(p.locator('.goldPage')).toContainText('实际利率')
+  if (process.env.LIVE) {
+    await expect(p.locator('.sync')).not.toContainText('正在更新', { timeout: 24000 })
+    if ((await p.locator('.goldChart').innerText()).includes('历史参考'))
+      await expect(p.locator('.goldPage')).toContainText('请核对报价时间')
+    await expect(p.locator('.goldStats')).not.toContainText('NaN')
+  } else {
+    await expect(p.locator('.goldChart')).toContainText('历史参考')
+  }
+  await btn(p, '近 5 日').click()
+  await expect(p.locator('.goldPage')).toContainText('5 个交易区间')
+  await btn(p, '近 60 日').click()
+  await expect(p.locator('.comparison')).toHaveCount(5)
+  await btn(p, '月线').click()
+  await btn(p, '36月').click()
+  await btn(p, '3年').click()
+  expect(await p.locator('.goldTable tbody tr').count()).toBeGreaterThan(36)
+  await p.locator('.goldTabs button').nth(1).click()
+  await expect(p.locator('.goldChart h2')).toContainText('XAU/USD')
+  await p.locator('.goldTabs button').nth(2).click()
+  await expect(p.locator('.goldChart h2')).toContainText('518880')
+  if (process.env.LIVE) await expect(p.locator('.goldChart')).toContainText('最近报价')
+  const data = p.waitForEvent('download')
+  await btn(p, '导出数据').click()
+  expect((await data).suggestedFilename()).toContain('月线')
+  await btn(p, '日线').click()
+  await expect(p.locator('main')).not.toContainText('NaN')
+  await p.getByRole('link', { name: '黄金计算方法' }).click()
+  await expect(p.locator('#gold-method h2')).toBeInViewport()
 })
 test('旧分享地址兼容、独立访客账户互不可见', async ({ page: p, browser }) => {
   await p.goto('/?symbol=600036')
@@ -97,10 +144,10 @@ test.describe('手机触屏', () => {
   test('手机可操作，无页面横向溢出', async ({ page: p }) => {
     await p.setViewportSize({ width: 375, height: 810 })
     await p.goto('/')
-    await p.locator('td .score').first().tap()
-    await expect(p.getByRole('tooltip')).toContainText('沪深300')
-    for (const name of ['市场观察', '模拟盘', '策略回测', '仓位规划', '策略说明']) {
-      await p.getByRole('link', { name, exact: true }).click()
+    await p.locator('.research tr').filter({ hasText: '招商银行' }).locator('td .score').tap()
+    await expect(p.getByRole('tooltip')).toContainText('招商银行')
+    for (const name of ['市场观察', '黄金', '模拟盘', '我的策略管理', '策略说明']) {
+      await p.getByRole('navigation').getByRole('link', { name, exact: true }).click()
       await expect(p.locator('h1')).toHaveText(name)
       expect(
         await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
@@ -155,4 +202,42 @@ test('实时取数、添加池外股票、刷新并复查标的', async ({ page:
   await p.reload()
   await expect(p.locator('.sync')).toContainText('23/23', { timeout: 45000 })
   await expect(p.locator('.research tbody')).toContainText('贵州茅台')
+})
+
+test('两位访客偏好和持仓不同，16 个标的综合分和研究信号一致', async ({ page: p, browser }) => {
+  const getBook = async (t: Page) => {
+    await t.goto('/#/market')
+    await expect(t.locator('.research tbody tr')).toHaveCount(16)
+    await expect(t.locator('.sync')).not.toContainText('正在更新', { timeout: 50000 })
+    return t
+      .locator('.research tbody tr')
+      .evaluateAll((rows) =>
+        rows.map((r) => [...r.querySelectorAll('td')].slice(0, 3).map((c) => c.textContent?.trim())),
+      )
+  }
+  const original = await getBook(p)
+  expect(original.some((r) => /\d/.test(r[1] ?? '') && r[2] === '估值分歧')).toBe(true)
+  const second = await browser.newPage()
+  try {
+    await second.goto('/#/plan')
+    await second.getByLabel('权益上限 (%)', { exact: true }).fill('77')
+    await second.getByLabel('组合回撤容忍度 (%)').fill('39')
+    await btn(second, '保存参数').click()
+    await second.goto('/#/paper/600036')
+    await expect(second.getByLabel('交易标的')).toHaveValue('600036')
+    second.once('dialog', (d) => d.accept())
+    await btn(second, '模拟买入').click()
+    await expect(second.getByText(/已模拟成交/)).toBeVisible()
+    expect(await getBook(second)).toEqual(original)
+    await second.reload()
+    expect(await getBook(second)).toEqual(original)
+    await second.getByLabel('排序', { exact: true }).selectOption('综合分从高到低')
+    await expect(second.locator('.research tbody tr').first().locator('.score b')).not.toHaveText('—')
+    await expect(second.locator('.research tbody tr').last().locator('.score b')).toHaveText('—')
+    await second.goto('/#/rules')
+    await expect(second.locator('main')).toContainText('综合分与研究信号')
+    await expect(second.locator('main')).not.toContainText('自定义')
+  } finally {
+    await second.close()
+  }
 })

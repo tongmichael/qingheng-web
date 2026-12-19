@@ -166,7 +166,7 @@ export async function getStock(code: string, q?: Quote | null, o?: Asset): Promi
   let [date, close] = series.at(-1)!
 
   const pe = q && q.date > date0 ? q.pe : (number(v?.PE_TTM) ?? q?.pe),
-    pb = q?.pb ?? number(v?.PB_MRQ),
+    pb = q && q.date > date0 ? q.pb : (number(v?.PB_MRQ) ?? q?.pb),
     dy = q?.dy
   if (!pe || pe <= 0 || !pb || pb <= 0 || dy == null || dy < 0)
     throw Error('估值或股息数据不足，暂停评分')
@@ -199,7 +199,13 @@ export async function getStock(code: string, q?: Quote | null, o?: Asset): Promi
     pb,
     dy,
     pes,
-    peDate: q && q.date > date0 ? q.date : date0,
+    peDate: date0,
+    pbDate: date0,
+    quoteOnly:
+      date0 !== date ||
+      !number(v?.PE_TTM) ||
+      number(v?.CLOSE_PRICE) !== close ||
+      (/银行/.test(sector) && !number(v?.PB_MRQ)),
     ref: q?.date || date0,
     quote: q || null,
     reports,

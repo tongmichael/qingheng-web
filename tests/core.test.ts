@@ -2,13 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { simulate } from '../packages/core/backtest'
 import { createAccount, processOrder } from '../packages/core/trading'
-import { yearChange, evaluate, risk, eligible } from '../packages/core/research'
-import { defaults, type ReturnRow, type Asset } from '../packages/core/types'
-import { seed, snapshot } from '../packages/market'
+import { yearChange, evaluate, risk, completedDay } from '../packages/core/research'
+import { type ReturnRow, type Asset } from '../packages/core/types'
+import { seed, snapshot, archiveDate, archiveBook } from '../packages/market'
 import { distribution, stockRE } from '../packages/market/providers/sources'
 import raw from '../packages/market/data/history.json'
 const data = raw as ReturnRow[]
-const now = Date.parse('2026-12-19')
+
 test('年初至今按上年最后一个收盘价计算，无基期则不展示', () => {
   const o: Pick<Asset, 'close' | 'date' | 'series'> = {
     close: 105,
@@ -35,40 +35,45 @@ test('价格时间序列和历史样本完整', () => {
     assert(row.length === 4 && row.slice(1).every((x) => +x > 0.8 && +x < 1.2))
   }
   for (const o of seed.rows) {
-    const v = evaluate(o, defaults, now)
+    const v = evaluate(o, archiveDate)
     assert.equal(o.series.length, 241)
     assert.equal(o.date, o.series.at(-1)![0])
     assert.equal(o.close, o.series.at(-1)![1])
     assert(v.dd <= 0 && v.vol >= 0)
-    assert(v.models.length === 5 && v.models.every((a) => a.score >= 0 && a.score <= 100))
+    assert.equal(v.status, v.rating.tag)
+    assert.equal(v.points, v.rating.score)
+    assert(v.points === null || (v.points >= 0 && v.points <= 100))
     if (o.etf) assert(seed.funds.some((f) => f.code === o.etf))
   }
 })
-test('仅满足所有条件且数据未失效的标的通过', () => {
-  const o = seed.rows[0],
-    good: Asset = { ...o, series: o.series.map(([d]) => [d, 10]), close: 10, rank: 10, dy: 5 }
-  const label = (patch: Partial<Asset>) => evaluate({ ...good, ...patch }, defaults, now).status
-  assert.equal(label({}), '建议买入')
-  assert.equal(label({ fallback: true }), '数据待更新')
-  assert.equal(label({ peDate: '2025-01-01' }), '数据待更新')
-  assert.equal(label({ rank: 80 }), '估值偏高')
-  assert.equal(label({ rank: 26 }), '接近达标')
-  assert.equal(label({ dy: 0 }), '接近达标')
-  assert.equal(label({ dy: 0, rank: 41 }), '暂不买入')
-  assert.equal(label({ dy: 2.4, rank: 26 }), '继续观察')
-  const fit = evaluate(good, defaults, now)
-  assert(eligible(fit, good, now))
-  assert(!eligible(fit, { date: good.date, fallback: true }, now))
-  assert(!eligible(fit, { date: '2026-12-17' }, now))
-  assert.equal(
-    evaluate(
-      { ...good, group: '个股', reports: [{ ...seed.rows[6].reports![0], growth: -30 }] },
-      defaults,
-      now,
-    ).status,
-    '风险偏高',
-  )
-  assert(snapshot().rows.every((x) => x.fallback))
+test('上证指数决定公共日期，盘中取前收，回退行情不冒充实时估值', () => {
+  const b = seed.benchmark
+  assert.equal(completedDay(b), archiveDate)
+  assert.equal(completedDay({ ...b, quote: { ...b.quote, time: '11:30' } }), b.series.at(-2)![0])
+  assert.equal(completedDay(snapshot().benchmark), null)
+  for (const o of snapshot().rows) {
+    assert.equal(evaluate(o, archiveDate).points, null)
+    if (!o.etf) {
+      const archived = archiveBook.get(o.code)!
+      const v = evaluate(o, archiveDate, archived)
+      assert.equal(v.published, true)
+      assert.equal(v.fallback, true)
+      assert.equal(v.points, archived.score)
+      assert.equal(evaluate(o, '2027-01-04', archived).points, null)
+    }
+  }
+})
+test('固定收盘样本核对全站合成评级、分歧与行业排除', () => {
+  const data = seed.rows.map((o) => evaluate(o, archiveDate))
+  assert.equal(data.filter((o) => o.points !== null).length, 3)
+  assert.equal(data.filter((o) => o.status === '估值分歧').length, 5)
+  const cmb = data.find((o) => o.code === '600036')!
+  assert.equal(cmb.points, 71.7)
+  assert.equal(cmb.status, '偏低')
+  const bank = data.find((o) => o.code === '601398')!
+  assert(bank.rating.history && bank.rating.fundamental)
+  assert.equal(bank.points, null)
+  assert(data.filter((o) => o.etf).every((o) => o.status === '暂不适用' && o.points === null))
 })
 test('估值不计入缺失或负值，样本不足时中止', () => {
   const a: Asset['pes'] = Array.from({ length: 120 }, (_, i) => ['day', i + 1])

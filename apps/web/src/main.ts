@@ -13,11 +13,17 @@ const router = createRouter({
   routes: [
     { path: '/market/:code?', component: Market },
     { path: '/paper/:code?', component: () => import('./pages/Paper.vue') },
-    { path: '/lab', component: () => import('./pages/Lab.vue') },
+    { path: '/gold', component: () => import('./pages/Gold.vue') },
+    { path: '/lab', redirect: '/plan' },
     { path: '/plan', component: () => import('./pages/Plan.vue') },
     { path: '/rules', component: () => import('./pages/Rules.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/market' },
   ],
-  scrollBehavior: (to, from) => (to.matched[0] === from.matched[0] ? false : { top: 0 }),
+  scrollBehavior: (to, from) =>
+    to.hash === '#gold-method'
+      ? { el: '#gold-method', top: 86 }
+      : to.matched[0] === from.matched[0]
+        ? false
+        : { top: 0 },
 })
 createApp(App).use(createPinia()).use(router).mount('#app')

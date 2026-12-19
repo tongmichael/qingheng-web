@@ -1,8 +1,16 @@
 import { defineStore } from 'pinia'
 import { ref, computed, shallowRef } from 'vue'
 import { z } from 'zod'
-import { snapshot, seed, fetchPool, fetchStock, stockRE } from '../../../packages/market'
-import { evaluate } from '@core/research'
+import {
+  snapshot,
+  seed,
+  archiveBook,
+  archiveDate,
+  fetchPool,
+  fetchStock,
+  stockRE,
+} from '../../../packages/market'
+import { completedDay, evaluate } from '@core/research'
 import {
   defaults,
   isIndex,
@@ -24,23 +32,19 @@ async function get<T>(url: string): Promise<T> {
   return res.json()
 }
 export async function history() {
-  return standalone
-    ? ((await import('../../../packages/market/data/history.json')).default as ReturnRow[])
-    : get<ReturnRow[]>('/api/history')
+  if (!standalone) return get<ReturnRow[]>('/api/history')
+  const base = (await import('../../../packages/market/data/history.json')).default as ReturnRow[]
+  const { extendHistory } = await import('../../../packages/market/extension')
+  return extendHistory(base).catch(() => base)
 }
-export const limits = z
-  .object({
-    amount: z.number().min(1000).max(1e10),
-    max: z.number().min(0).max(100),
-    limit: z.number().min(1).max(100),
-    batch: z.number().int().min(1).max(60),
-    pe: z.number().min(0).max(99),
-    high: z.number().min(1).max(100),
-    vol: z.number().min(1).max(150),
-    loss: z.number().min(1).max(100),
-    benchmark: z.number().min(0).max(10),
-  })
-  .refine((p) => p.pe < p.high)
+export const limits = z.object({
+  amount: z.number().min(1000).max(1e10),
+  max: z.number().min(0).max(100),
+  limit: z.number().min(1).max(100),
+  batch: z.number().int().min(1).max(60),
+  benchmark: z.number().min(0).max(10),
+})
+
 function read<T>(key: string, d: T): T {
   try {
     return JSON.parse(localStorage.getItem('qh1' + key) ?? 'null') ?? d
@@ -69,17 +73,20 @@ export const useMarket = defineStore('market', () => {
   const stars = ref(z.array(z.string().regex(/^(?:sz)?\d{6}$/)).safeParse(read('stars', [])).data ?? [])
   const account = shallowRef(read<Account>('account', createAccount()))
   const t1 = ref(read<boolean>('t1', false) === true)
-  const strict = ref(read<boolean>('strict', false) === true)
-  function restrict(value: boolean) {
-    strict.value = value
-    save('strict', value)
-  }
   const failed = ref<string[]>([])
   const pool = shallowRef<Pool>(snapshot()),
     busy = ref(false)
   const extras = shallowRef<Asset[]>([])
+  const ratingDay = computed(() => completedDay(pool.value.benchmark) ?? archiveDate)
+  const archiveMode = computed(() => ratingDay.value === archiveDate)
   const inventory = computed(() =>
-    [...pool.value.rows, ...extras.value].map((o) => evaluate(o, pref.value)),
+    [...pool.value.rows, ...extras.value].map((o) =>
+      evaluate(
+        o,
+        ratingDay.value,
+        archiveMode.value && !isIndex(o) ? archiveBook.get(o.code) : undefined,
+      ),
+    ),
   )
   const savedKeys = z.array(z.string().regex(/^(?:sz)?\d{6}$/))
   const added = ref(
@@ -174,7 +181,7 @@ export const useMarket = defineStore('market', () => {
   }
   function preferences(s: Settings) {
     pref.value = limits.parse(s)
-    if (save('pref', pref.value)) notify('参数已保存，研究结果已重新计算')
+    if (save('pref', pref.value)) notify('已保存个人策略，市场评级保持不变')
   }
   function lock(state: boolean) {
     t1.value = state
@@ -257,8 +264,8 @@ export const useMarket = defineStore('market', () => {
     add,
     remove,
     restore,
-    strict,
-    restrict,
+    ratingDay,
+    archiveMode,
     failed,
     report,
     pref,

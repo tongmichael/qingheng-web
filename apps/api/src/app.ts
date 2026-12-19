@@ -4,6 +4,9 @@ import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { resolve } from 'node:path'
 import { MarketService } from './market.service'
+import { initialBooks, initialGold, loadGold, loadBooks } from '../../../packages/market/reference'
+import { extendHistory } from '../../../packages/market/extension'
+import type { ReturnRow } from '../../../packages/core/types'
 import history from '../../../packages/market/data/history.json'
 @Controller('api')
 class MarketController {
@@ -14,8 +17,16 @@ class MarketController {
   @Get('stock') stock(@Query('code') code: unknown, @Query('refresh') refresh: string) {
     return this.market.stock(code, refresh === '1')
   }
+  @Get('gold') gold() {
+    return process.env.MARKET_OFFLINE === '1' ? initialGold : loadGold()
+  }
+  @Get('members') members() {
+    return process.env.MARKET_OFFLINE === '1' ? initialBooks : loadBooks()
+  }
   @Get('history') history() {
-    return history
+    return process.env.MARKET_OFFLINE === '1'
+      ? history
+      : extendHistory(history as ReturnRow[]).catch(() => history)
   }
   @Get('health') health() {
     return { name: 'qingheng', version: 'v1', offline: process.env.MARKET_OFFLINE === '1' }

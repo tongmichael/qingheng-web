@@ -10,12 +10,14 @@ export const cash = (x: number, d = 2) => '¥' + fmt(x, d)
 export const tone = (n?: number | null) => (!n ? '' : n > 0 ? 'up' : 'down')
 export const badge = (s: string) =>
   ({
-    建议买入: 'good',
-    估值偏高: 'hot',
-    接近达标: 'near',
-    继续观察: 'observe',
-    暂不买入: 'wait',
-    风险偏高: 'warn',
+    显著低估: 'good',
+    偏低: 'near',
+    合理: 'observe',
+    偏高: 'warn',
+    严重高估: 'hot',
+    估值分歧: 'split',
+    无法评估: 'wait',
+    暂不适用: 'neutral',
   })[s] ?? ''
 export function csv(name: string, rows: unknown[][]) {
   const encode = (x: unknown) => {

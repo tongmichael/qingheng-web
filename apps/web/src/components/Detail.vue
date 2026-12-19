@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { X, Link2, Plus, Trash2 } from 'lucide-vue-next'
-import { factorNames, quality, type Analysis } from '@core/research'
+import { type Analysis } from '@core/research'
 import { isIndex } from '@core/types'
 import { fmt, pct, tone, badge } from '../format'
+import { useStandard, indices } from '../standard'
+import { consUrl } from '../../../../packages/market/members'
 import { useMarket, keyOf } from '../market'
 import Chart from './Chart.vue'
 const { item: o, error } = defineProps<{ item?: Analysis; error: string }>()
 const emit = defineEmits(['close', 'pool'])
+const std = useStandard()
 const m = useMarket(),
   tab = ref('概览'),
   panel = ref<HTMLDialogElement>(),
@@ -39,21 +42,35 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
           <strong class="price">{{ fmt(o.close) }}</strong><b :class="tone(o.quote?.change)">{{
             pct(o.quote?.change)
           }}</b
-          ><span class="tag" :class="badge(o.status)">{{ o.status }}</span
-          ><span>综合 {{ o.points }} 分</span>
+          ><span class="tag" :class="badge(o.status)">{{ o.status }}</span>
+          <span>综合分 {{ fmt(o.points, 1) }}</span>
         </div>
         <small
           >{{ o.sector || o.group }}　报价 {{ o.date }} {{ o.quote?.time }}　{{
             o.etf ? '对应 ETF ' + o.etf : ''
           }}</small
         >
-        <div v-if="o.stale || o.deterioration || o.date !== o.peDate" class="note warn">
-          {{ o.fallback ? '当前是历史快照。' : ''
-          }}{{ o.stale ? '行情、估值或财报缺失或过期，暂停候选。' : ''
-          }}{{ o.deterioration ? '利润非正、同比缺失或降幅超过 20%。' : ''
-          }}{{ o.date !== o.peDate ? '请留意价格与估值的日期差异。' : '' }}
+        <div
+          class="note"
+          :class="{ warn: o.rating.status === 'conflict' || o.rating.status === 'unavailable' }"
+        >
+          <b>{{ o.rating.asOf }} · {{ o.published ? '收盘存档' : '统一估值' }}</b
+          >　
+          <template v-if="o.rating.reference"
+            >收盘 {{ fmt(o.rating.close) }} 元，基准价 {{ fmt(o.rating.reference.base) }} 元，溢价率
+            {{ pct(o.rating.premiumPct, 1) }}。</template
+          >
+          <template v-else-if="o.rating.status === 'conflict'"
+            >历史估值 {{ fmt(o.rating.history?.score, 1) }} 分，基本面
+            {{ fmt(o.rating.fundamental?.score, 1) }} 分。分歧较大，暂停合成。</template
+          >
+          <template v-else>{{
+            isIndex(o) ? '指数不适用个股盈利模型，可核对估值与波动。' : o.rating.reasons.at(-1)
+          }}</template>
+          <small v-if="o.priceStale || o.date !== o.rating.asOf"
+            >报价与收盘评级分别标注日期。{{ o.priceStale ? '报价为历史参考。' : '' }}</small
+          >
         </div>
-        <div class="note">{{ o.reason }}。模型信号仅供研究，分数不能保证收益。</div>
         <div class="tabs">
           <button
             v-for="t in ['概览', '估值', '多策略', '风险', '财报']"
@@ -81,26 +98,97 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
             </div>
           </div>
           <small>PE {{ o.peDate }}　PB {{ o.pbDate || o.ref }}　股息 {{ o.ref }}</small>
-          <h3>候选条件 · {{ o.checks.filter((x) => x[1]).length }} / 6 通过</h3>
-          <div>
-            <div class="line" v-for="([title, ok], i) in o.checks" :key="title">
-              <span>{{ title }}</span><b :class="ok ? 'down' : 'amber'"
-                >{{
-                  [
-                    fmt(o.rank, 1) + '%',
-                    fmt(o.dy) + '%',
-                    fmt(o.vol, 1) + '%',
-                    fmt(-o.dd, 1) + '%',
-                    fmt(o.ma),
-                    o.points,
-                  ][i]
-                }}　{{ ok ? '通过' : '未过' }}</b
+          <template v-if="o">
+            <h3>公开技术指标</h3>
+            <div class="metrics">
+              <div
+                v-for="[k, v] in [
+                  ['50 日均线', fmt(o.tech.sma50)],
+                  ['200 日均线', fmt(o.tech.sma200)],
+                  ['MACD 快线', fmt(o.tech.dif, 3)],
+                  ['信号线', fmt(o.tech.dea, 3)],
+                ]"
+                :key="k"
               >
+                <small>{{ k }}</small><b>{{ v }}</b>
+              </div>
             </div>
-          </div>
+            <small>位置采用近 241 条未复权收盘价。分红、拆股和盘中价格都会影响短期信号。</small>
+            <template v-if="!isIndex(o)"
+              ><h3>中证指数官方样本</h3>
+              <div>
+                <div v-for="(s, i) in indices" :key="s.code" class="line">
+                  <a :href="consUrl(s.code)" rel="noreferrer" target="_blank"
+                    >{{ s.name
+                    }}<small>{{ std.books[i].date }} {{ std.books[i].fallback ? '快照' : '' }}</small></a
+                  >
+                  <b :class="{ down: std.books[i].members.includes(o.code) }">{{
+                    std.books[i].members.includes(o.code) ? '入选' : '未入选'
+                  }}</b>
+                </div>
+              </div>
+              <small
+                >名单按表中日期核对。样本可能在定期调仓时变化，入选只说明属于该指数。</small
+              ></template
+            ></template
+          >
         </template>
         <template v-if="tab === '估值'">
-          <h3>历史 PE · {{ o.days }} 个正值样本</h3>
+          <section v-if="!isIndex(o)" class="stack">
+            <div class="row space wrap">
+              <h3>综合分依据 · {{ o.rating.tag }}</h3>
+              <small>{{ o.rating.version }} · {{ o.rating.asOf }}</small>
+            </div>
+            <div v-if="o.rating.history || o.rating.fundamental" class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>方法</th>
+                    <th>分数</th>
+                    <th>低情景</th>
+                    <th>基准价</th>
+                    <th>高情景</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="item in [
+                      { title: '历史 PE', v: o.rating.history?.prices, s: o.rating.history?.score },
+                      {
+                        title: o.rating.fundamental?.method === 'bankPB' ? '银行 PB' : '两阶段盈利',
+                        v: o.rating.fundamental?.prices,
+                        s: o.rating.fundamental?.score,
+                      },
+                      { title: '合成估值', v: o.rating.reference, s: o.points },
+                    ].filter((x) => x.v)"
+                    :key="item.title"
+                  >
+                    <td>{{ item.title }}</td>
+                    <td>{{ fmt(item.s, 1) }}</td>
+                    <td>{{ fmt(item.v?.low) }}</td>
+                    <td>
+                      <b>{{ fmt(item.v?.base) }}</b>
+                    </td>
+                    <td>{{ fmt(item.v?.high) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <small v-if="o.rating.history"
+              >历史 PE 按月取样，{{ o.rating.history.start }} 至
+              {{ o.rating.history.end }}。情景价格单位为元。</small
+            >
+            <p v-for="text in o.rating.reasons" :key="text">{{ text }}</p>
+            <small v-if="o.rating.fundamental"
+              >最新报告 {{ o.rating.fundamental.latest }}，公告于
+              {{ o.rating.fundamental.disclosed }}。模型 ROE {{ o.rating.fundamental.roePct }}%，增长率
+              {{ o.rating.fundamental.growthPct }}%，稳态增速
+              {{ o.rating.fundamental.terminalGrowthPct }}%。</small
+            >
+            <small v-for="text in o.rating.warnings" :key="text" class="note warn">{{ text }}</small>
+            <RouterLink to="/rules">查看算法、假设与限制</RouterLink>
+          </section>
+          <h3>日样本 PE · {{ o.days }} 个正值样本</h3>
           <small>{{ o.pes[0][0] }} 至 {{ o.peDate }}，曲线为抽样展示</small>
           <Chart
             :data="o.pes.filter((x) => x[1] != null && x[1] > 0).map((x) => [x[0], x[1]!])"
@@ -138,24 +226,23 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
           </div>
         </template>
         <template v-if="tab === '多策略'">
-          <div v-for="model in o.models" :key="model.name">
-            <div class="row space">
-              <b>{{ model.name }}</b><b>{{ model.score }} 分</b>
+          <template v-if="o"
+            ><h3>从四个角度看 {{ o.name }}</h3>
+            <div class="note">
+              趋势 · {{ o.tech.trend }}，50 日均线{{ o.tech.sma50 >= o.ma ? '不低于' : '低于' }}200
+              日均线。
             </div>
-            <div class="bar"><i :style="{ width: model.score + '%' }" /></div>
-            <small>{{
-              model.weights
-                .map((v, i) => (v ? factorNames[i] + ' ' + v + '%' : ''))
-                .filter(Boolean)
-                .join('　')
-            }}</small>
-          </div>
-          <h3>原始因子分</h3>
-          <div class="stats">
-            <div v-for="(x, i) in o.factors" :key="i">
-              <small>{{ factorNames[i] }}</small><b>{{ fmt(x, 1) }}</b>
-            </div>
-          </div>
+            <p>
+              动量 · RSI 为 {{ fmt(o.tech.rsi, 1) }}，{{ o.tech.zone }}。MACD 为
+              {{ o.tech.macd }}，只在交叉当天标示金叉或死叉。
+            </p>
+            <p>
+              估值 · 在 {{ o.days }} 个正市盈率样本中，{{ fmt(o.rank, 1) }}% 的交易日 PE
+              不高于本次估值。股息率为 {{ fmt(o.dy) }}%。
+            </p>
+            <p>风险 · 近 240 日最大回撤 {{ fmt(o.dd) }}%，历史年化波动率 {{ fmt(o.vol) }}%。</p>
+            <RouterLink to="/rules">查看原始方法和计算口径</RouterLink></template
+          >
         </template>
         <template v-if="tab === '风险'">
           <div class="metrics">
@@ -195,7 +282,6 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
         <template v-if="tab === '财报'">
           <template v-if="o.reports?.length">
             <div v-for="a in o.reports.slice(0, 1)" :key="a.date" class="stack">
-              <h3>财务观察分 {{ quality(o) ?? '—' }} / 100</h3>
               <small>报告期 {{ a.date }}　公告 {{ a.notice }}　累计口径</small>
               <div class="metrics">
                 <div
@@ -241,7 +327,7 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
             </div></template
           >
           <p v-else>
-            {{ isIndex(o) ? '指数没有单一公司的财报，请核对成分股。' : '暂未取得报告，暂停财务评分。' }}
+            {{ isIndex(o) ? '指数没有单一公司的财报，请核对成分股。' : '暂未取得报告。' }}
           </p>
         </template>
         <a

@@ -1,27 +1,44 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   ChartNoAxesCombined,
   Wallet,
-  FlaskConical,
+  Coins,
   ChartPie,
   BookOpen,
   RefreshCw,
   SlidersHorizontal,
   ShieldCheck,
 } from 'lucide-vue-next'
+import { useStandard } from './standard'
 import { useMarket } from './market'
+const std = useStandard()
 const route = useRoute(),
   m = useMarket()
 const tabs = [
   ['market', '市场观察', ChartNoAxesCombined],
+  ['gold', '黄金', Coins],
   ['paper', '模拟盘', Wallet],
-  ['lab', '策略回测', FlaskConical],
-  ['plan', '仓位规划', ChartPie],
+  ['plan', '我的策略管理', ChartPie],
   ['rules', '策略说明', BookOpen],
 ] as const
-onMounted(() => m.refresh())
+function refresh() {
+  if (route.path === '/gold') return std.refreshGold(true)
+  void std.refreshBooks()
+  void m.refresh(true)
+}
+let marketStarted = false
+watch(
+  () => route.path,
+  (path) => {
+    if (!route.matched.length || path === '/gold' || marketStarted) return
+    marketStarted = true
+    void m.refresh()
+    void std.refreshBooks()
+  },
+  { immediate: true },
+)
 </script>
 <template>
   <aside>
@@ -42,7 +59,7 @@ onMounted(() => m.refresh())
         ><component :is="icon" :size="19" />{{ name }}</RouterLink
       >
     </nav>
-    <section class="asideFoot">
+    <section v-if="route.path === '/plan'" class="asideFoot">
       <div class="row"><ShieldCheck :size="18" />风险偏好</div>
       <div class="row space">
         权益上限 <strong>{{ m.pref.max }}%</strong>
@@ -51,6 +68,11 @@ onMounted(() => m.refresh())
         回撤容忍度 <strong>{{ m.pref.limit }}%</strong>
       </div>
       <RouterLink to="/plan">调整参数</RouterLink>
+    </section>
+    <section class="asideFoot" v-else>
+      <div class="row"><ShieldCheck :size="18" />公开方法</div>
+      <div>数据与计算方法可查</div>
+      <RouterLink to="/rules">查看方法与来源</RouterLink>
     </section>
   </aside>
   <main>
@@ -61,16 +83,27 @@ onMounted(() => m.refresh())
       </div>
       <div class="row">
         <span class="sync" role="status"
-          ><i :class="{ lit: m.synced && !m.busy }"></i>{{ m.status }}</span
+          ><i
+            :class="{
+              lit:
+                route.path === '/gold'
+                  ? std.gold.at && !std.goldBusy && !std.gold.failed.length
+                  : m.synced && !m.busy,
+            }"
+          ></i
+          >{{ route.path === '/gold' ? std.goldStatus : m.status }}</span
         ><button
           class="icon"
           aria-label="刷新行情"
           title="刷新行情"
-          :disabled="m.busy"
-          @click="m.refresh(true)"
+          :disabled="route.path === '/gold' ? std.goldBusy : m.busy"
+          @click="refresh"
         >
-          <RefreshCw :size="17" :class="{ spin: m.busy }" /></button
-        ><RouterLink class="button icon" aria-label="偏好设置" to="/plan"
+          <RefreshCw
+            :size="17"
+            :class="{ spin: route.path === '/gold' ? std.goldBusy : m.busy }"
+          /></button
+        ><RouterLink class="button icon" aria-label="管理个人风险偏好" to="/plan"
           ><SlidersHorizontal :size="17"
         /></RouterLink>
       </div>

@@ -72,9 +72,7 @@
 .dual {
   margin: 0 23px 16px;
 }
-.buyTab {
-  color: var(--green) !important;
-}
+
 .summary {
   gap: 5px;
 }
@@ -196,4 +194,36 @@ td .score.plain {
   .dual {
     margin-inline: 14px;
   }
+}
+
+.tag.split {
+  background: #f0ecfc;
+  color: #6a52a5;
+}
+.tag.neutral {
+  background: #f0f4f5;
+  color: #657982;
+}
+.count i.split,
+.distribution i.split {
+  background: #947dc4;
+}
+.count i.neutral,
+.distribution i.neutral {
+  background: #c5d1d6;
+}
+.count i.wait,
+.distribution i.wait {
+  background: #8799b1;
+}
+.count i.near,
+.distribution i.near {
+  background: #4fb7bf;
+}
+.summary .count.plain {
+  min-height: 27px;
+  padding-block: 2px;
+}
+.summary .ratingDay {
+  padding-top: 6px;
 }

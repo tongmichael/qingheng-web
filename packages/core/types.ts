@@ -95,10 +95,6 @@ export type Settings = {
   max: number
   limit: number
   batch: number
-  pe: number
-  high: number
-  vol: number
-  loss: number
   benchmark: number
 }
 export const isIndex = (x: Asset) => x.group === '宽基' || x.group === '红利'
@@ -107,9 +103,5 @@ export const defaults: Settings = {
   max: 15,
   limit: 15,
   batch: 6,
-  pe: 25,
-  high: 80,
-  vol: 25,
-  loss: 30,
   benchmark: 1.5,
 }

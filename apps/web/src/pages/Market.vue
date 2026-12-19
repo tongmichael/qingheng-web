@@ -2,12 +2,17 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Trash2, Search, Star, Download, ChartCandlestick, ListFilter, X } from 'lucide-vue-next'
+import { useStandard, indices as official } from '../standard'
+import { MODEL } from '@core/valuation'
+import { isIndex } from '@core/types'
 import { signals as labels } from '@core/research'
 import ScoreHint from '../components/ScoreHint.vue'
 import { useMarket, keyOf } from '../market'
 import { fmt, pct, tone, badge, csv } from '../format'
 import Chart from '../components/Chart.vue'
 import Detail from '../components/Detail.vue'
+const std = useStandard()
+const member = ref('')
 const m = useMarket(),
   route = useRoute(),
   router = useRouter()
@@ -59,10 +64,17 @@ const rows = computed(() => {
       (group.value === '全部' ||
         group.value === o.group ||
         (group.value === '自选' && m.stars.includes(keyOf(o)))) &&
+      (!member.value ||
+        (!isIndex(o) && std.books.some((b) => b.id === member.value && b.members.includes(o.code)))) &&
       (signal.value === '全部信号' || signal.value === o.status) &&
       (o.code + o.name + o.etf).toLowerCase().includes(s),
   )
-  if (sort.value === '综合分从高到低') a.sort((x, y) => y.points - x.points)
+  if (sort.value === '默认排序') {
+    const order = { rated: 0, conflict: 1, unavailable: 2, unsupported: 3 }
+    a.sort((x, y) => order[x.rating.status] - order[y.rating.status])
+  }
+  if (sort.value === 'RSI 从低到高') a.sort((x, y) => (x.tech.rsi ?? 101) - (y.tech.rsi ?? 101))
+  if (sort.value === '综合分从高到低') a.sort((x, y) => (y.points ?? -1) - (x.points ?? -1))
   if (sort.value === 'PE 分位从低到高') a.sort((x, y) => x.rank - y.rank)
   if (sort.value === '成交量从高到低')
     a.sort((x, y) => (y.quote?.volume ?? -1) - (x.quote?.volume ?? -1))
@@ -99,8 +111,20 @@ function download() {
       'PE',
       'PE分位%',
       '股息率%',
-      '评分',
-      '状态',
+      '综合分',
+      '研究信号',
+      '估值交易日',
+      '模型版本',
+      '收盘评级来源',
+      '参考价',
+      '溢价率%',
+      '历史估值分',
+      '基本面分',
+      '评级说明',
+      'RSI(14)',
+      'MACD',
+      '200 日均线',
+      '指数样本',
       '快照',
     ],
     ...rows.value.map((x) => [
@@ -116,19 +140,33 @@ function download() {
       x.dy,
       x.points,
       x.status,
+      x.rating.asOf,
+      x.rating.version,
+      x.published ? '收盘存档' : '行情计算',
+      x.rating.reference?.base,
+      x.rating.premiumPct,
+      x.rating.history?.score,
+      x.rating.fundamental?.score,
+      x.rating.reasons.join('。'),
+      x.tech.rsi,
+      x.tech.macd,
+      x.ma,
+      std.membership(x).join('、'),
       x.fallback ? '是' : '否',
     ]),
   ])
 }
 function filterSignal(s: string) {
+  const reset = signal.value === s
   clear()
-  signal.value = s
+  if (!reset) signal.value = s
 }
 function filterGroup(g: string) {
   group.value = g
-  if (signal.value === '建议买入' || g === '全部') signal.value = '全部信号'
+  if (g === '全部') signal.value = '全部信号'
 }
 function clear() {
+  member.value = ''
   q.value = ''
   group.value = '全部'
   signal.value = '全部信号'
@@ -194,9 +232,12 @@ function clear() {
     <div class="card summary">
       <div class="row space">
         <h2>研究信号</h2>
-        <RouterLink to="/rules">评分规则</RouterLink>
+        <RouterLink to="/rules">方法说明</RouterLink>
       </div>
-      <small>共 {{ m.list.length }} 个标的 · 按综合条件筛选</small>
+      <div class="row space ratingDay">
+        <small>{{ m.ratingDay }} · {{ m.archiveMode ? '收盘存档' : '收盘估值' }}</small
+        ><small>{{ m.list.filter((x) => x.points !== null).length }} 只已评分</small>
+      </div>
       <div class="distribution">
         <i
           v-for="s in labels"
@@ -214,7 +255,7 @@ function clear() {
       >
         <i :class="badge(s)" />{{ s }}<strong>{{ m.list.filter((x) => x.status === s).length }}</strong>
       </button>
-      <small class="tip">点击信号查看标的，点按分数了解原因。</small>
+      <small class="tip">个人偏好不改变评级。点击信号筛选。</small>
     </div>
   </section>
   <section class="card pool">
@@ -246,12 +287,6 @@ function clear() {
     <div class="row space wrap filters">
       <div class="tabs">
         <button
-          class="buyTab"
-          :class="{ selected: signal === '建议买入' }"
-          @click="filterSignal('建议买入')"
-        >
-          建议买入 {{ m.list.filter((x) => x.status === '建议买入').length }}</button
-        ><button
           v-for="g in [
             '全部',
             '自选',
@@ -263,13 +298,17 @@ function clear() {
             ...(m.list.some((x) => x.group === '个股') ? ['个股'] : []),
           ]"
           :key="g"
-          :class="{ selected: group === g && signal !== '建议买入' }"
+          :class="{ selected: group === g && signal === '全部信号' }"
           @click="filterGroup(g)"
         >
           {{ g }}
         </button>
       </div>
       <div class="row wrap">
+        <select v-model="member" aria-label="官方成分筛选">
+          <option value="">全部成分</option>
+          <option v-for="s in official" :key="s.code" :value="s.code">{{ s.name }}</option>
+        </select>
         <select v-model="signal" aria-label="筛选信号">
           <option v-for="s in ['全部信号', ...labels]" :key="s">{{ s }}</option>
         </select>
@@ -278,6 +317,7 @@ function clear() {
             v-for="s in [
               '默认排序',
               '综合分从高到低',
+              'RSI 从低到高',
               'PE 分位从低到高',
               '股息率从高到低',
               '成交量从高到低',
@@ -301,8 +341,16 @@ function clear() {
       </div>
     </div>
     <div class="hintline">
-      <span><b>建议买入 ≥ 70 分</b>　还需六项全过、财报与数据有效。仅作分批研究参考。</span
-      ><small>悬停或点按分数查看原因</small>
+      <span :title="MODEL"
+        ><b>综合分 50 表示价格等于参考价</b
+        >　分数越高，相对价格越低。分歧时保留两项分数。悬停或点按查看依据。</span
+      ><small>{{
+        std.bookBusy
+          ? '核对名单中'
+          : (std.books.some((b) => b.fallback) ? '含名单快照' : '中证名单') +
+            ' · ' +
+            std.books.map((b) => b.date).sort()[0]
+      }}</small>
     </div>
     <div class="scroll">
       <table class="research">
@@ -318,8 +366,12 @@ function clear() {
             <th title="股票总市值或指数成分总市值">总市值</th>
             <th>近 60 日</th>
             <th>市盈率</th>
-            <th>PE 分位</th>
+            <th>日样本 PE 分位</th>
             <th>股息率</th>
+            <th title="相对强弱指数，采用 Wilder 14 期平滑">RSI 14</th>
+            <th>MACD</th>
+            <th>200 日线</th>
+            <th>中证样本</th>
             <th>操作</th>
           </tr>
         </thead>
@@ -365,10 +417,22 @@ function clear() {
             <td>
               {{ fmt(o.rank, 1) }}%
               <div class="bar tiny">
-                <i :style="{ width: o.rank + '%' }" :class="{ hot: o.rank >= m.pref.high }" />
+                <i :style="{ width: o.rank + '%' }" />
               </div>
             </td>
             <td>{{ fmt(o.dy) }}%</td>
+            <td>
+              {{ fmt(o.tech.rsi, 1) }}<small>{{ o.tech.zone }}</small>
+            </td>
+            <td>{{ o.tech.macd }}</td>
+            <td>
+              {{ fmt(o.ma) }}<small>{{ o.close >= o.ma ? '线上' : '线下' }}</small>
+            </td>
+            <td>
+              <small style="white-space: normal; min-width: 92px; max-width: 145px">{{
+                std.membership(o).join(' · ') || (isIndex(o) ? '指数' : '—')
+              }}</small>
+            </td>
             <td>
               <button
                 class="plain remove"
@@ -389,11 +453,9 @@ function clear() {
         {{
           /^\d{6}$/.test(q)
             ? '点击查询可尝试读取池外个股。'
-            : signal === '建议买入'
-              ? '当前没有符合全部条件的标的，无需为凑数降低标准。'
-              : group === '自选'
-                ? '点击标的左侧的星号，加入自选。'
-                : '当前条件下没有匹配标的。'
+            : group === '自选'
+              ? '点击标的左侧的星号，加入自选。'
+              : '当前条件下没有匹配标的。'
         }}
       </p>
       <button @click="clear">清除筛选</button>

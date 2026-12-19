@@ -11,8 +11,14 @@ export function simulate(
   asset: 1 | 2,
   defensive: number | 'bond',
   cost: number,
+  batches = 12,
+  fromMonth = 1,
+  cutoff?: string,
 ) {
   if (
+    !Number.isInteger(batches) ||
+    batches < 1 ||
+    batches > 60 ||
     !Number.isFinite(weight) ||
     weight < 0 ||
     weight > 1 ||
@@ -22,7 +28,7 @@ export function simulate(
     (defensive !== 'bond' && (!Number.isFinite(defensive) || defensive < 0 || defensive > 10))
   )
     throw Error('回测参数超出范围')
-  let idx = data.findIndex((x) => +x[0].slice(0, 4) === start)
+  let idx = data.findIndex((x) => +x[0].slice(0, 4) === start && +x[0].slice(5, 7) === fromMonth)
   if (idx < 201 || end < start || end > +data.at(-1)![0].slice(0, 4)) throw Error('日期范围不足')
   const eq = data.map((x) => x[asset])
   let levels = [1]
@@ -42,7 +48,7 @@ export function simulate(
   for (let i = idx; i < data.length; i++) {
     let [day, , , bond] = data[i],
       y = +day.slice(0, 4)
-    if (y > end) break
+    if (y > end || (cutoff && day.slice(0, 7) >= cutoff)) break
     if (y !== year) {
       prior = a + cash
       year = y
@@ -55,7 +61,7 @@ export function simulate(
       if (mode === 'trend') {
         const target = levels[i - 1] >= mean(levels.slice(i - 200, i)) ? weight : 0
         if (a > 0 !== target > 0 || months % 12 === 0) t = target
-      } else if (mode === 'dca' && months < 12) t = (weight * (months + 1)) / 12
+      } else if (mode === 'dca' && months < batches) t = (weight * (months + 1)) / batches
       else if (months % 12 === 0) t = weight
       if (t !== null) {
         // 成交后的目标仓位需按扣费后的净值计算。

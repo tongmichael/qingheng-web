@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Chart from '../components/Chart.vue'
 import { Download, Wallet } from 'lucide-vue-next'
-import { eligible } from '@core/research'
 import { createAccount, processOrder } from '@core/trading'
 import type { Account, Price, Side } from '@core/types'
 import { useMarket, keyOf } from '../market'
@@ -46,8 +45,6 @@ const preview = computed(() => {
   try {
     const p = price.value
     if (!p) throw Error('当前无法取得标的报价，请先查询或刷新行情')
-    if (m.strict && side.value === 'buy' && !eligible(signal.value, p))
-      throw Error('仅允许建议买入的标的，且交易报价须有效、同日。')
     if (p.date < (marked.value.holdings[p.code]?.date ?? '')) throw Error('报价早于持仓记录，暂停模拟')
     const a = processOrder(
       marked.value,
@@ -199,10 +196,10 @@ function download() {
           >{{ price.date }} {{ price.fallback ? '历史快照' : '参考价' }}</small
         >
       </div>
-      <small
-        >研究信号 · {{ signal?.name }} {{ signal?.status ?? '未取得' }}　{{
-          m.strict ? '已限制买入' : '自由练习'
-        }}</small
+      <small v-if="signal && !price?.fund"
+        >统一研究信号 · {{ signal.name }} · {{ signal.status }} · {{ signal.rating.asOf }}</small
+      >
+      <small v-else>ETF 供模拟练习，个股估值模型不适用。</small
       ><label
         >数量（股 / 份）<input type="number" v-model.number="qty" min="100" step="100" required
       /></label>
@@ -255,13 +252,10 @@ function download() {
       </section>
       <section class="card stack">
         <h2>交易规则</h2>
-        <label class="row"
-          ><input
-            type="checkbox"
-            :checked="m.strict"
-            @change="m.restrict(!m.strict)"
-          />只允许“建议买入”的标的买入</label
-        ><small>至少 70 分且六项均通过。ETF 参照对应指数，卖出不受限制。关闭后可自由模拟。</small>
+        <small
+          >仓位上限在
+          <RouterLink to="/plan">我的策略管理</RouterLink> 中配置。研究信号不限制模拟买卖。</small
+        >
         <label class="row"
           ><input type="checkbox" :checked="m.t1" @change="m.lock(!m.t1)" />开启 T+1 练习限制</label
         >

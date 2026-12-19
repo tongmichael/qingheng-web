@@ -3,6 +3,8 @@ import { computed, reactive, ref } from 'vue'
 import { defaults, type Settings } from '@core/types'
 import { useMarket, limits } from '../market'
 import { cash, fmt } from '../format'
+import Lab from './Lab.vue'
+const view = ref('策略回测')
 const m = useMarket(),
   s = reactive({ ...m.pref }),
   eq = ref(40),
@@ -13,10 +15,6 @@ const labels: [keyof Settings, string, number, number][] = [
   ['limit', '组合回撤容忍度 (%)', 1, 100],
   ['batch', '分批次数', 1, 60],
   ['benchmark', '防守年化假设 (%)', 0, 10],
-  ['pe', '候选 PE 分位上限 (%)', 0, 99],
-  ['high', '高估 PE 分位起点 (%)', 1, 100],
-  ['vol', '标的年化波动上限 (%)', 1, 150],
-  ['loss', '标的历史回撤上限 (%)', 1, 100],
 ]
 const valid = computed(() => limits.safeParse(s).success)
 const loss = (w: number) => (eq.value * w) / 100 + other.value * (1 - w / 100)
@@ -24,10 +22,10 @@ const loss = (w: number) => (eq.value * w) / 100 + other.value * (1 - w / 100)
 <template>
   <form class="card stack" @submit.prevent="valid && m.preferences({ ...s })">
     <div class="row space wrap">
-      <h2>个人参数</h2>
-      <small>仅保存在此浏览器，不改变模拟账户本金</small>
+      <h2>风险偏好与仓位规划</h2>
+      <small>修改后立即试算。保存后，模拟盘也会采用权益上限。市场观察的评分和信号始终统一。</small>
     </div>
-    <div class="fields">
+    <div class="fields allocation">
       <label v-for="[k, title, min, max] in labels" :key="k"
         >{{ title
         }}<input
@@ -39,16 +37,15 @@ const loss = (w: number) => (eq.value * w) / 100 + other.value * (1 - w / 100)
           required
       /></label>
     </div>
-    <div v-if="!valid" class="note warn">
-      请核对各项范围，候选分位必须低于高估分位，分批次数为 1–60 的整数。
-    </div>
+
+    <div v-if="!valid" class="note warn">请核对各项范围，分批次数为 1–60 的整数。</div>
     <div class="row wrap">
       <button class="primary" :disabled="!valid">保存参数</button
       ><button type="button" @click="Object.assign(s, defaults)">填入默认值</button
       ><small v-if="JSON.stringify(m.pref) !== JSON.stringify(s)">尚未保存</small>
     </div>
   </form>
-  <template v-if="valid">
+  <div class="stack" v-show="valid">
     <section class="card stack">
       <h2>分批计划</h2>
       <div class="stats">
@@ -66,7 +63,18 @@ const loss = (w: number) => (eq.value * w) / 100 + other.value * (1 - w / 100)
         </div>
       </div>
     </section>
-    <section class="card stack">
+    <div class="seg wide planTabs">
+      <button
+        v-for="title in ['策略回测', '压力测试']"
+        :key="title"
+        :class="{ selected: view === title }"
+        @click="view = title"
+      >
+        {{ title }}
+      </button>
+    </div>
+    <div v-show="view === '策略回测'" class="stack"><Lab :settings="valid ? s : m.pref" /></div>
+    <section v-if="view === '压力测试'" class="card stack">
       <h2>压力测试</h2>
       <label>权益下跌 {{ eq }}%<input type="range" min="0" max="100" v-model.number="eq" /></label>
       <label
@@ -103,6 +111,23 @@ const loss = (w: number) => (eq.value * w) / 100 + other.value * (1 - w / 100)
           </tbody>
         </table>
       </div>
-    </section></template
-  >
+    </section>
+  </div>
 </template>
+<style scoped>
+@media (min-width: 1100px) {
+  .fields.allocation {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+.planTabs {
+  align-self: start;
+  min-width: 280px;
+  background: #e4ecec;
+}
+.planTabs button {
+  padding: 8px 20px;
+  font-size: 1rem;
+}
+</style>
