@@ -49,6 +49,51 @@ export function priceLabel(v: IndustryValue) {
           : '完整'
   return { version: labelVersion, price: label, condition, notes: [...v.notes] }
 }
+export const candidateScore = 65
+function meetsPriceTest(score: number, price: ReturnType<typeof priceLabel>['price']) {
+  return score >= candidateScore && (price === '估值偏低' || price === '估值过低')
+}
+
+// 公共列表只做估值初筛。个人模拟另行核验交易风险、基本面及科技股现金流。
+export function buyAdvice(
+  labels: ReturnType<typeof priceLabel>,
+  score: number | null,
+  index: boolean,
+  stale: boolean,
+) {
+  if (index) return { label: '不适用', tone: 'neutral', reason: '指数不参与个股买入筛选。' }
+  if (stale) return { label: '暂不判断', tone: 'neutral', reason: '收盘估值已过期，请更新行情后再看。' }
+  if (labels.price === null || score === null || !Number.isFinite(score))
+    return { label: '暂不判断', tone: 'neutral', reason: labels.notes.at(-1) ?? '没有足够的估值数据。' }
+  if (labels.condition !== '完整')
+    return { label: '先核实', tone: 'check', reason: labels.condition + '，先核对估值依据和最新财报。' }
+  if (labels.price === '估值过高')
+    return { label: '暂不买入', tone: 'avoid', reason: '价格明显高于参考价，多个指标都偏高。' }
+  if (labels.price === '估值偏高')
+    return {
+      label: '等待回落',
+      tone: 'wait',
+      reason: '收盘价高于参考价至少 10%，等价格回落后重新评估。',
+    }
+  if (meetsPriceTest(score, labels.price))
+    return {
+      label: '买入候选',
+      tone: 'candidate',
+      reason:
+        '估值偏低或过低且综合分达到 ' +
+        candidateScore +
+        ' 分。仅通过价格初筛，还需核对财报、交易风险和资金安排。',
+    }
+  return {
+    label: '继续观察',
+    tone: 'watch',
+    reason:
+      labels.price === '估值合理'
+        ? '收盘价与参考价相差不到 10%，尚未达到低估条件。'
+        : '估值较低，但综合分还未达到 ' + candidateScore + ' 分。',
+  }
+}
+
 export function ratingTags(v: IndustryValue, x: ActionInput) {
   const pub = priceLabel(v)
   const result = (action: (typeof actionTags)[number], reason: string) => ({ ...pub, action, reason })
@@ -71,7 +116,6 @@ export function ratingTags(v: IndustryValue, x: ActionInput) {
     if (!t.confirmed) return result('观察', '现金流、盈利、增速、时效或反向估值未通过')
   }
   if (x.holding) return result('持有', '已有仓位且通过维持条件')
-  if (v.score >= 65 && (pub.price === '估值偏低' || pub.price === '估值过低'))
-    return result('可考虑买入', '相对低估、评分及独立检查均通过')
+  if (meetsPriceTest(v.score, pub.price)) return result('可考虑买入', '相对低估、评分及独立检查均通过')
   return result('观察', '未达到低估和65分的双重条件')
 }

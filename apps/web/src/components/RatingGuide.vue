@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Calculator, BookOpen, ChartNoAxesCombined, ArrowUpRight } from 'lucide-vue-next'
-import { priceTags, labelVersion } from '@core/rating-tags'
+import { candidateScore, priceTags, labelVersion } from '@core/rating-tags'
 import { technologyVersion, techProfiles } from '@core/tech-dcf'
 import { industryVersion, sectors } from '@core/industry-value'
 import { archiveBook, archiveDate, seed } from '../../../../packages/market'
@@ -244,6 +244,27 @@ const labels = [
       </p>
     </details>
   </section>
+  <section class="card stack prose adviceGuide">
+    <h2>列表里的买入建议怎么看？</h2>
+    <p>
+      只看估值日的公开数据。所有访客使用相同规则，个人仓位和风险偏好不参与。点列表里的建议可查看原因。
+    </p>
+    <p>
+      <b>买入候选</b>　数据核验完整，估值偏低或过低，且综合分至少
+      {{
+        candidateScore
+      }}
+      分。通过的是价格初筛，仍需核对财报、交易风险和个人资金安排。科技股还需检查增长假设。
+    </p>
+    <p>
+      <b>继续观察</b>　估值合理或低估但分数未达标。<b>等待回落</b>　估值偏高。<b>暂不买入</b>　估值过高。
+    </p>
+    <p>
+      先检查数据。指标分歧、盈利待核或仅能有限参考时提示“先核实”。估值缺失或收盘数据超过 7
+      天时提示“暂不判断”。指数不适用。
+    </p>
+    <small>这套筛选未经独立买点验证，不代表上涨概率，也不会触发下单。</small>
+  </section>
   <section class="card stack prose techGuide">
     <div class="row space wrap">
       <h2>科技股的价格需要多快的增长？</h2>
@@ -294,8 +315,9 @@ const labels = [
     <details>
       <summary>各类科技股的假设和财报要求</summary>
       <div v-for="profile in techProfiles" :key="profile.name" class="line wrap">
-        <span>{{ profile.name }}</span
-        ><b>行业利润率 {{ fmt(profile.margin * 100, 1) }}%　K = {{ profile.turnover }}</b>
+        <span>{{ profile.name }}</span><b
+          >行业利润率 {{ fmt(profile.margin * 100, 1) }}%　K = {{ profile.turnover }}</b
+        >
       </div>
       <p>
         起始经营利润率 =（营业利润 + 财务费用）÷ 营收。正值乘 80% 估算税后水平，再限制在 −15% 到 30%

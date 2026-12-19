@@ -1,4 +1,4 @@
-import { priceLabel } from './rating-tags'
+import { buyAdvice, priceLabel } from './rating-tags'
 import { technical } from './indicators'
 import { type Asset, type Benchmark } from './types'
 import { industryValue, type IndustrySnapshot, type IndustryValue } from './industry-value'
@@ -86,6 +86,7 @@ export function evaluate(o: Asset, asOf: string, archived?: Rating) {
     ma: tech.sma200,
     rating,
     points: rating.score,
+    advice: buyAdvice(labels, rating.score, isIndex(o), age(rating.asOf) > 7),
     labels,
     status: isIndex(o) ? '暂不适用' : (labels.price ?? '无法评估'),
     published,

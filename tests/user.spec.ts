@@ -14,7 +14,7 @@ test.afterEach(() => expect(errors).toEqual([]))
 test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => {
   await p.goto('/')
   await expect(p.locator('.research tbody tr')).toHaveCount(16)
-  await expect(p.locator('.research thead th')).toHaveCount(8)
+  await expect(p.locator('.research thead th')).toHaveCount(9)
   await expect(p.locator('.research thead')).toContainText('综合分')
   await expect(p.locator('main')).not.toContainText(
     /研究信号|RSI|MACD|市盈率|股息率|倍数分歧|历史中枢|PE 分位/,
@@ -224,6 +224,7 @@ test('两位访客偏好和持仓不同，16 个标的综合分与个股详情�
         rows.map((r) => [
           r.querySelector('.name')?.textContent?.trim(),
           r.querySelector('.scoreValue')?.textContent?.trim(),
+          r.querySelector('.buyAdvice')?.textContent?.trim(),
         ]),
       )
     await t.locator('.name').filter({ hasText: '东山精密' }).first().click()
@@ -377,4 +378,45 @@ test('按需展示科技股增长测算，价格标签与分歧分开', async ({
   const lab = await popup
   await expect(lab.locator('#answer')).toContainText('%')
   await lab.close()
+})
+
+test('买入建议与个股依据一致，指数不套用，手机可点击', async ({ page: p }) => {
+  if (!process.env.LIVE) await p.clock.setFixedTime(new Date('2026-12-19T04:00:00Z'))
+  await p.goto('/#/market')
+  const grid = p.locator('.research')
+  await expect(grid.locator('thead')).toContainText('买入建议')
+  await expect(grid.locator('tbody .buyAdvice')).toHaveCount(16)
+  const row = (name: string) => grid.locator('tbody tr').filter({ hasText: name })
+  await expect(row('沪深300').locator('.buyAdvice')).toHaveText('不适用')
+  const advice = row('招商银行').locator('.buyAdvice')
+  if (!process.env.LIVE) {
+    await expect(advice).toHaveText('继续观察')
+    await expect(row('工商银行').locator('.buyAdvice')).toHaveText('等待回落')
+    await expect(row('东山精密').locator('.buyAdvice')).toHaveText('先核实')
+  }
+  const label = await advice.innerText()
+  const reason = await advice.getAttribute('title')
+  await p.setViewportSize({ width: 375, height: 812 })
+  const wrap = grid.locator('.el-scrollbar__wrap')
+  await wrap.evaluate((e) => (e.scrollLeft = 250))
+  await advice.click({ timeout: 5500 })
+  const dialog = p.getByRole('dialog')
+  await expect(dialog.locator('.adviceDetail .buyAdvice')).toHaveText(label)
+  await expect(dialog.locator('.adviceDetail p')).toHaveText(reason!)
+  await btn(p, '关闭详情').click()
+  await p.goto('/#/rules')
+  await expect(p.locator('.adviceGuide')).toContainText('65 分')
+})
+
+test('过期的收盘存档不继续给出买入候选或观察意见', async ({ page: p }) => {
+  await p.route(/https:\/\/[^/]*(?:gtimg\.cn|csindex\.com\.cn|eastmoney\.com)\//, (route) =>
+    route.abort(),
+  )
+  await p.clock.setFixedTime(new Date('2027-01-05T04:00:00Z'))
+  await p.goto('/#/market')
+  const row = p.locator('.research tbody tr').filter({ hasText: '招商银行' })
+  await expect(row.locator('.scoreValue')).toHaveText('46.30')
+  await expect(row.locator('.buyAdvice')).toHaveText('暂不判断')
+  await row.locator('.buyAdvice').click()
+  await expect(p.locator('.adviceDetail')).toContainText('估值已过期')
 })

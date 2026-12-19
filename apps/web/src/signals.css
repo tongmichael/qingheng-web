@@ -256,3 +256,63 @@
     font-size: 0.82rem;
   }
 }
+
+.buyAdvice,
+button.plain.buyAdvice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 27px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: #526570;
+  background: #f1f4f6;
+  white-space: nowrap;
+}
+button.plain.buyAdvice:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.buyAdvice.watch,
+button.plain.buyAdvice.watch {
+  color: #315e94;
+  background: #eaf2fc;
+}
+.buyAdvice.candidate,
+button.plain.buyAdvice.candidate {
+  color: #066954;
+  background: #dff6ef;
+}
+.buyAdvice.wait,
+button.plain.buyAdvice.wait {
+  color: #89550a;
+  background: #fff4de;
+}
+.buyAdvice.avoid,
+button.plain.buyAdvice.avoid {
+  color: #a43838;
+  background: #fcecec;
+}
+.buyAdvice.check,
+button.plain.buyAdvice.check {
+  color: #6645a2;
+  background: #f2edfb;
+}
+.adviceDetail {
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+.adviceDetail .row {
+  flex-wrap: wrap;
+}
+.adviceDetail p {
+  margin-top: 5px;
+  color: var(--muted);
+}
+@media (max-width: 599px) {
+  button.plain.buyAdvice {
+    font-size: 0.77rem;
+    padding: 3px 6px;
+  }
+}

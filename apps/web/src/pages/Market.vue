@@ -31,8 +31,8 @@ watch(grid, (el, _, onCleanup) => {
 })
 // 手机首屏按整列分配余宽，防止右侧操作栏盖住涨跌幅或半个标题。
 const columns = computed(() => {
-  if (!small.value) return [115, 114, 115, 120, 135, 135]
-  const sizes = [76, 68, 76, 80, 96, 96]
+  if (!small.value) return [104, 100, 104, 116, 108, 122, 122]
+  const sizes = [76, 68, 76, 86, 80, 96, 96]
   let free = gridWidth.value - symbolWidth.value - actionWidth.value
   let count = 0
   while (count < sizes.length && free >= sizes[count]) free -= sizes[count++]
@@ -146,6 +146,8 @@ function download() {
       'PE分位%',
       '股息率%',
       '综合分',
+      '买入建议',
+      '建议依据',
       '研究信号',
       '数据核验',
       '标签版本',
@@ -177,6 +179,8 @@ function download() {
       x.rank,
       x.dy,
       x.points,
+      x.advice.label,
+      x.advice.reason,
       x.labels.price,
       isIndex(x) ? '暂不适用' : x.labels.condition,
       isIndex(x) ? '' : x.labels.version,
@@ -367,19 +371,32 @@ function clear() {
             ><b class="scoreValue">{{ fmt(o.points) }}</b></template
           >
         </ElTableColumn>
-        <ElTableColumn label="年初至今" :min-width="columns[3]" align="right"
+        <ElTableColumn label="买入建议" :min-width="columns[3]" align="center">
+          <template #default="{ row: o }">
+            <button
+              class="plain buyAdvice"
+              :class="o.advice.tone"
+              :aria-label="o.name + '买入建议，' + o.advice.label"
+              :title="o.advice.reason"
+              @click.stop="openRow(o)"
+            >
+              {{ o.advice.label }}
+            </button>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="年初至今" :min-width="columns[4]" align="right"
           ><template #default="{ row: o }"
             ><span :class="tone(o.ytd)">{{ pct(o.ytd) }}</span></template
           ></ElTableColumn
         >
-        <ElTableColumn label="成交量" :min-width="columns[4]" align="right"
+        <ElTableColumn label="成交量" :min-width="columns[5]" align="right"
           ><template #default="{ row: o }"
             ><span :title="o.quote?.volume == null ? '暂无数据' : fmt(o.quote.volume, 0) + ' 手'">{{
               units(o.quote?.volume, '手')
             }}</span></template
           ></ElTableColumn
         >
-        <ElTableColumn label="总市值" :min-width="columns[5]" align="right"
+        <ElTableColumn label="总市值" :min-width="columns[6]" align="right"
           ><template #default="{ row: o }"
             ><span :title="o.quote?.cap == null ? '暂无数据' : fmt(o.quote.cap) + ' 亿元'">{{
               units(o.quote?.cap, '亿')

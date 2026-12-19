@@ -57,6 +57,13 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
             o.etf ? '对应 ETF ' + o.etf : ''
           }}</small
         >
+        <div v-if="!isIndex(o)" class="adviceDetail">
+          <div class="row">
+            <b>买入建议</b><span class="buyAdvice" :class="o.advice.tone">{{ o.advice.label }}</span
+            ><small>仅按收盘估值初筛</small>
+          </div>
+          <p>{{ o.advice.reason }}</p>
+        </div>
         <div class="note" :class="{ warn: o.rating.status !== 'ok' && !isIndex(o) }">
           <b>{{ o.rating.asOf }} · {{ o.published ? '收盘存档' : '统一估值' }}</b
           >　

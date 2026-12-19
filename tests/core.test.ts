@@ -1,3 +1,4 @@
+import { buyAdvice, priceLabel } from '../packages/core/rating-tags'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { simulate } from '../packages/core/backtest'
@@ -251,4 +252,21 @@ test('科技股财报必须与估值同股、同日、同价格和同市销率',
   ]) {
     assert.throws(() => reviewTechnology(s, s.date, { ...x, ...changed }), /不一致/)
   }
+})
+
+test('买入建议按公开价格和证据初筛，分数达到 65 也不能跳过核验', () => {
+  const base = priceLabel(archiveBook.get('600036')!)
+  const advice = (price: typeof base.price, score: number | null, condition = '完整') =>
+    buyAdvice({ ...base, price, condition }, score, false, false).label
+  assert.equal(advice('估值偏低', 65), '买入候选')
+  assert.equal(advice('估值过低', 89), '买入候选')
+  assert.equal(advice('估值偏低', 64.99), '继续观察')
+  assert.equal(advice('估值合理', 50), '继续观察')
+  assert.equal(advice('估值偏高', 30), '等待回落')
+  assert.equal(advice('估值过高', 14), '暂不买入')
+  for (const condition of ['倍数分歧', '盈利待核', '有限参考'])
+    assert.equal(advice('估值偏低', 81, condition), '先核实')
+  assert.equal(advice(null, null), '暂不判断')
+  assert.equal(buyAdvice({ ...base, price: '估值偏低' }, 76, false, true).label, '暂不判断')
+  assert.equal(buyAdvice(base, 50, true, false).label, '不适用')
 })
