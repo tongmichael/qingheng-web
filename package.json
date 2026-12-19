@@ -1,0 +1,1 @@
+{"type":"module","name":"qingheng-public","private":true,"scripts":{"build":"node build.mjs","test":"node test.mjs","start":"node preview.mjs"}}
