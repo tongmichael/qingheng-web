@@ -1,6 +1,8 @@
 # 青衡 · A 股研究工作台
 
-[打开网站](https://qingheng-markets.famousskunk16384.chatgpt.site/)
+[打开网站](https://tongmichael.github.io/qingheng-web/) · [原网址](https://qingheng-markets.famousskunk16384.chatgpt.site/)
+
+自选和模拟记录保存在各自网址的浏览器里，换网址不会自动同步。
 
 ## 本版改进
 
