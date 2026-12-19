@@ -47,6 +47,7 @@ export async function quotes(tickers: string[]) {
         top: number(a[33]),
         bottom: number(a[34]),
         turn: number(a[38]),
+        volume: number(a[36]),
         cap: number(a[45]),
         dy: number(a[64]),
         pb: number(a[46]),
@@ -129,7 +130,10 @@ export async function getIndex(o: Asset, q?: Quote): Promise<Asset> {
   }
 }
 export const ticker = (c: string) => (c.startsWith('6') ? 'sh' : c.startsWith('92') ? 'bj' : 'sz') + c
-export async function priceOnly(o: Asset, q: Quote) {
+export async function priceOnly<T extends { series: Point[]; date: string; code: string }>(
+  o: T,
+  q: Quote,
+) {
   let series = o.series.slice()
   if (q.date < o.date) throw Error('行情日期过早')
   if (q.date > o.date) {

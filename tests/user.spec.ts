@@ -28,8 +28,8 @@ test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => 
   await expect(d).toContainText('招商银行')
   for (const name of ['估值', '多策略', '风险', '财报']) await btn(p, name).click()
   await expect(d).toContainText('财务观察分')
-  await btn(p, '加入自选').click()
   await btn(p, '关闭详情').click()
+  await btn(p, '加入自选招商银行').click()
   await p.reload()
   await btn(p, '自选').click()
   await expect(p.locator('.research tbody tr')).toHaveCount(1)
@@ -85,10 +85,11 @@ test('修改风险参数、验证保存和回测切换', async ({ page: p }) => 
 test('旧分享地址兼容、独立访客账户互不可见', async ({ page: p, browser }) => {
   await p.goto('/?symbol=600036')
   await expect(p.getByRole('dialog')).toContainText('招商银行')
-  await btn(p, '加入自选').click()
+  await btn(p, '关闭详情').click()
+  await btn(p, '加入自选招商银行').click()
   const guest = await browser.newPage()
   await guest.goto(p.url())
-  await expect(guest.getByRole('button', { name: '加入自选', exact: true })).toBeVisible()
+  await expect(guest.getByRole('button', { name: '加入自选招商银行', exact: true })).toBeVisible()
   await guest.close()
 })
 test.describe('手机触屏', () => {
@@ -107,7 +108,24 @@ test.describe('手机触屏', () => {
     }
   })
 })
-test('实时取数、添加池外股票、刷新并复查自选', async ({ page: p }) => {
+test('上证指数默认、三列行情、移除和跨刷新恢复', async ({ page: p }) => {
+  await p.goto('/')
+  await expect(p.getByLabel('查看指数')).toHaveValue('sh000001')
+  await p.getByLabel('查看指数').selectOption('000300')
+  await expect(p.locator('.plain.price')).toBeVisible()
+  const row = p.locator('.research tr').filter({ hasText: '招商银行' })
+  if (!process.env.LIVE) {
+    for (const val of ['75.90万手', '1.08万亿', '+1.62%']) await expect(row).toContainText(val)
+  }
+  p.once('dialog', (d) => d.accept())
+  await btn(p, '移除标的招商银行').click()
+  await p.reload()
+  await expect(row).toHaveCount(0)
+  await p.locator('.restores summary').click()
+  await btn(p, '恢复招商银行').click()
+  await expect(row).toHaveCount(1)
+})
+test('实时取数、添加池外股票、刷新并复查标的', async ({ page: p }) => {
   test.skip(!process.env.LIVE, '需要联网')
   const requests: string[] = []
   p.on('request', (r) => requests.push(r.url()))
@@ -118,8 +136,11 @@ test('实时取数、添加池外股票、刷新并复查自选', async ({ page:
   await btn(p, '查询').click()
   await expect(p.getByRole('dialog')).toContainText('贵州茅台', { timeout: 30000 })
   expect(requests.slice(from).some((r) => r.includes('600036') || r.includes('/api/pool'))).toBeFalsy()
-  await btn(p, '加入自选').click()
   await btn(p, '关闭详情').click()
+  await expect(p.locator('.research tbody tr')).toHaveCount(0)
+  await btn(p, '查询').click()
+  await btn(p, '加入标的').click()
+  await expect(p.locator('.research tbody tr')).toHaveCount(17)
   await btn(p, '刷新行情').click()
   await expect(p.locator('.sync')).toContainText('23/23', { timeout: 50000 })
   await expect(p.locator('.footnote')).toContainText('未更新 0 项')
@@ -130,4 +151,8 @@ test('实时取数、添加池外股票、刷新并复查自选', async ({ page:
   await p.getByLabel('搜索标的').fill('000510')
   await btn(p, '中证A500 指数').click()
   await expect(p.getByRole('dialog')).toContainText('对应 ETF 512050')
+  await p.goto('/#/')
+  await p.reload()
+  await expect(p.locator('.sync')).toContainText('23/23', { timeout: 45000 })
+  await expect(p.locator('.research tbody')).toContainText('贵州茅台')
 })

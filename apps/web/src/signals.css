@@ -1,3 +1,57 @@
+.remove.plain {
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin-left: auto;
+}
+.remove.plain:hover {
+  color: #bc4338;
+}
+.restores {
+  margin: 16px 23px;
+}
+.restores .row {
+  margin-top: 10px;
+}
+.research td,
+.research th {
+  padding-inline: 10px;
+}
+.research th:first-child,
+.research td:first-child {
+  position: sticky;
+  left: 0;
+  background: white;
+  z-index: 1;
+  box-shadow: 1px 0 0 #eef2f3;
+}
+.research th:first-child {
+  background: #f6f9fa;
+}
+.research tr:hover td:first-child {
+  background: #f8fbfb;
+}
+@media (min-width: 981px) and (max-width: 1500px) {
+  .research td,
+  .research th {
+    padding-inline: 7px;
+    font-size: 0.86rem;
+  }
+  .research .spark,
+  .research .spark .plot {
+    width: 64px;
+  }
+  .research .plain.name {
+    font-size: 0.89rem;
+  }
+  .research th:last-child,
+  .research td:last-child {
+    padding-right: 12px;
+  }
+  .research th:first-child,
+  .research td:first-child {
+    padding-left: 14px;
+  }
+}
 .hintline {
   margin: 0 23px 16px;
   display: flex;
@@ -76,6 +130,60 @@ td .score.plain {
   color: #c9e0db;
 }
 @media (max-width: 760px) {
+  .remove.plain {
+    color: var(--muted);
+    font-size: 0.86rem;
+    margin-left: auto;
+  }
+  .remove.plain:hover {
+    color: #bc4338;
+  }
+  .restores {
+    margin: 16px 23px;
+  }
+  .restores .row {
+    margin-top: 10px;
+  }
+  .research td,
+  .research th {
+    padding-inline: 10px;
+  }
+  .research th:first-child,
+  .research td:first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+    z-index: 1;
+    box-shadow: 1px 0 0 #eef2f3;
+  }
+  .research th:first-child {
+    background: #f6f9fa;
+  }
+  .research tr:hover td:first-child {
+    background: #f8fbfb;
+  }
+  @media (min-width: 981px) and (max-width: 1500px) {
+    .research td,
+    .research th {
+      padding-inline: 7px;
+      font-size: 0.86rem;
+    }
+    .research .spark,
+    .research .spark .plot {
+      width: 64px;
+    }
+    .research .plain.name {
+      font-size: 0.89rem;
+    }
+    .research th:last-child,
+    .research td:last-child {
+      padding-right: 12px;
+    }
+    .research th:first-child,
+    .research td:first-child {
+      padding-left: 14px;
+    }
+  }
   .hintline {
     margin-inline: 14px;
   }

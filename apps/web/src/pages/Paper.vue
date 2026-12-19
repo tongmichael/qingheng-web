@@ -40,7 +40,7 @@ const value = computed(() => positions.value.reduce((sum, h) => sum + h.qty * h.
 const net = computed(() => marked.value.cash + value.value)
 const price = computed<Price | undefined>(() => m.prices.find((x) => x.code === code.value))
 const signal = computed(() =>
-  m.list.find((o) => (o.etf || o.code) === code.value && (!o.etf || price.value?.fund)),
+  m.inventory.find((o) => (o.etf || o.code) === code.value && (!o.etf || price.value?.fund)),
 )
 const preview = computed(() => {
   try {
@@ -85,7 +85,12 @@ function submit() {
     if (!confirm(confirmText)) return
     fill.time = Date.now()
     m.commit(a)
-    if (!price.value?.fund && signal.value && !m.stars.includes(keyOf(signal.value)))
+    if (
+      !price.value?.fund &&
+      signal.value &&
+      m.contains(keyOf(signal.value)) &&
+      !m.stars.includes(keyOf(signal.value))
+    )
       m.toggle(keyOf(signal.value))
     why.value = ''
     message.value = '已模拟成交 · ' + fill.name + ' ' + fill.qty + ' 份'

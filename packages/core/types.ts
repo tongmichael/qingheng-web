@@ -13,6 +13,7 @@ export interface Quote extends Price {
   top: number | null
   bottom: number | null
   turn: number | null
+  volume: number | null
   cap: number | null
   dy: number | null
   pb: number | null
@@ -32,6 +33,7 @@ export interface Report {
   margin: number | null
 }
 export interface Asset extends Price {
+  ytd?: number | null
   quoteOnly?: boolean
   group: string
   sector?: string
@@ -52,7 +54,9 @@ export interface Asset extends Price {
   quote: Quote | null
   reports?: Report[]
 }
+export type Benchmark = Price & { series: Point[]; quote: Quote }
 export interface Pool {
+  benchmark: Benchmark
   rows: Asset[]
   funds: Price[]
   at: number

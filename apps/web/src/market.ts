@@ -78,8 +78,57 @@ export const useMarket = defineStore('market', () => {
   const pool = shallowRef<Pool>(snapshot()),
     busy = ref(false)
   const extras = shallowRef<Asset[]>([])
-  const list = computed(() => [...pool.value.rows, ...extras.value].map((o) => evaluate(o, pref.value)))
-  const prices = computed<Price[]>(() => [...pool.value.funds, ...list.value.filter((o) => !isIndex(o))])
+  const inventory = computed(() =>
+    [...pool.value.rows, ...extras.value].map((o) => evaluate(o, pref.value)),
+  )
+  const savedKeys = z.array(z.string().regex(/^(?:sz)?\d{6}$/))
+  const added = ref(
+    savedKeys.safeParse(
+      read(
+        'added',
+        stars.value.filter((c) => !seed.rows.some((o) => o.code === c)),
+      ),
+    ).data ?? [],
+  )
+  const removed = ref(
+    z
+      .array(z.object({ key: z.string().regex(/^(?:sz)?\d{6}$/), name: z.string() }))
+      .safeParse(read('removed', [])).data ?? [],
+  )
+  const contains = (key: string) =>
+    !removed.value.some((r) => r.key === key) &&
+    (seed.rows.some((o) => keyOf(o) === key) || added.value.includes(key))
+  const list = computed(() => inventory.value.filter((o) => contains(keyOf(o))))
+  function add(key: string) {
+    if (!seed.rows.some((o) => keyOf(o) === key) && !added.value.includes(key))
+      added.value = [key, ...added.value]
+    removed.value = removed.value.filter((r) => r.key !== key)
+    save('added', added.value)
+    save('removed', removed.value)
+  }
+  function remove(key: string, name: string) {
+    removed.value = [{ key, name }, ...removed.value.filter((r) => r.key !== key)]
+    added.value = added.value.filter((k) => k !== key)
+    stars.value = stars.value.filter((c) => c !== key)
+    failed.value = failed.value.filter((c) => c !== key.replace(/^sz/, ''))
+    save('stars', stars.value)
+    save('added', added.value)
+    save('removed', removed.value)
+    notify('已移除 ' + name + '，可以从已移除列表恢复')
+  }
+  async function restore(key: string) {
+    try {
+      if (!inventory.value.some((o) => keyOf(o) === key)) await lookup(key, true)
+      add(key)
+      notify('已恢复到标的池')
+    } catch {
+      notify('暂时无法取得该标的行情，请稍后再试')
+    }
+  }
+  const prices = computed<Price[]>(() => [
+    ...pool.value.funds,
+    ...inventory.value.filter((o) => !isIndex(o)),
+  ])
   const latest = computed(() =>
     list.value
       .map((o) => o.date)
@@ -161,6 +210,7 @@ export const useMarket = defineStore('market', () => {
         x.fallback || x.date < old.date ? { ...old, fallback: true } : x
       pool.value = {
         ...next,
+        benchmark: keep(next.benchmark, prev.benchmark),
         rows: next.rows.map((x, i) => keep(x, prev.rows[i])),
         funds: next.funds.map((x, i) => keep(x, prev.funds[i])),
       }
@@ -168,8 +218,8 @@ export const useMarket = defineStore('market', () => {
         ...new Set(
           [
             ...Object.keys(account.value.holdings),
-            ...stars.value.filter((s) => !next.rows.some((o) => o.code === s)),
-            ...extras.value.map((o) => o.code),
+            ...stars.value.filter((s) => !next.rows.some((o) => o.code === s) && contains(s)),
+            ...added.value,
           ].map((c) => c.replace(/^sz/, '')),
         ),
       ].filter((c) => stockRE.test(c) && !next.rows.some((x) => !isIndex(x) && x.code === c))
@@ -191,6 +241,7 @@ export const useMarket = defineStore('market', () => {
       extras.value = extras.value.map((x) => ({ ...x, fallback: true }))
       pool.value = {
         at: 0,
+        benchmark: { ...pool.value.benchmark, fallback: true },
         rows: pool.value.rows.map((x) => ({ ...x, fallback: true })),
         funds: pool.value.funds.map((x) => ({ ...x, fallback: true })),
       }
@@ -200,6 +251,12 @@ export const useMarket = defineStore('market', () => {
     }
   }
   return {
+    inventory,
+    contains,
+    removed,
+    add,
+    remove,
+    restore,
     strict,
     restrict,
     failed,

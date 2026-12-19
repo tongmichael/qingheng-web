@@ -2,13 +2,31 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { simulate } from '../packages/core/backtest'
 import { createAccount, processOrder } from '../packages/core/trading'
-import { evaluate, risk, eligible } from '../packages/core/research'
+import { yearChange, evaluate, risk, eligible } from '../packages/core/research'
 import { defaults, type ReturnRow, type Asset } from '../packages/core/types'
 import { seed, snapshot } from '../packages/market'
 import { distribution, stockRE } from '../packages/market/providers/sources'
 import raw from '../packages/market/data/history.json'
 const data = raw as ReturnRow[]
 const now = Date.parse('2026-12-19')
+test('年初至今按上年最后一个收盘价计算，无基期则不展示', () => {
+  const o: Pick<Asset, 'close' | 'date' | 'series'> = {
+    close: 105,
+    date: '2026-10-01',
+    series: [
+      ['2025-12-29', 90],
+      ['2025-12-30', 100],
+      ['2026-10-01', 105],
+    ],
+  }
+  assert(Math.abs(yearChange(o)! - 5) < 1e-9)
+  assert.equal(yearChange({ ...o, series: o.series.slice(-1) }), null)
+  assert(
+    seed.rows.every(
+      (x) => x.quote?.volume != null && x.quote.volume >= 0 && x.quote.cap != null && x.quote.cap > 0,
+    ),
+  )
+})
 test('价格时间序列和历史样本完整', () => {
   assert.equal(seed.rows.length, 16)
   assert.equal(seed.funds.length, 6)

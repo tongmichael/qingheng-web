@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { X, Link2, Star } from 'lucide-vue-next'
+import { X, Link2, Plus, Trash2 } from 'lucide-vue-next'
 import { factorNames, quality, type Analysis } from '@core/research'
 import { isIndex } from '@core/types'
 import { fmt, pct, tone, badge } from '../format'
 import { useMarket, keyOf } from '../market'
 import Chart from './Chart.vue'
 const { item: o, error } = defineProps<{ item?: Analysis; error: string }>()
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'pool'])
 const m = useMarket(),
   tab = ref('概览'),
   panel = ref<HTMLDialogElement>(),
@@ -168,7 +168,9 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
                 ['最高', fmt(o.quote?.top)],
                 ['最低', fmt(o.quote?.bottom)],
                 ['换手率', isIndex(o) || o.quote?.turn == null ? '—' : fmt(o.quote.turn) + '%'],
-                ['总市值（亿元）', isIndex(o) ? '—' : fmt(o.quote?.cap)],
+                ['总市值（亿元）', fmt(o.quote?.cap)],
+                ['成交量（手）', fmt(o.quote?.volume, 0)],
+                ['年初至今', pct(o.ytd)],
               ]"
               :key="k"
             >
@@ -254,10 +256,22 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
         >
         <small v-if="share" class="note">{{ share }}</small>
         <div class="row actions wrap">
-          <button @click="m.toggle(keyOf(o))">
-            <Star :size="16" />{{ m.stars.includes(keyOf(o)) ? '移出自选' : '加入自选' }}</button
+          <button
+            v-if="!m.contains(keyOf(o))"
+            class="primary"
+            @click="emit('pool', keyOf(o), o.name, false)"
+          >
+            <Plus :size="16" />加入标的
+          </button>
+          <button v-else @click="emit('pool', keyOf(o), o.name, true)">
+            <Trash2 :size="16" />移除标的</button
           ><button @click="copy"><Link2 :size="16" />分享</button
-          ><RouterLink class="button primary" :to="'/paper/' + (o.etf || o.code)">模拟交易</RouterLink>
+          ><RouterLink
+            class="button"
+            :class="{ primary: m.contains(keyOf(o)) }"
+            :to="'/paper/' + (o.etf || o.code)"
+            >模拟交易</RouterLink
+          >
         </div>
       </template>
       <p v-else>{{ error || '正在读取行情和财报…' }}</p>

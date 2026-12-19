@@ -1,5 +1,11 @@
 import { isIndex, type Asset, type Settings } from './types'
 const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length
+// 以上一自然年末可得收盘为基期，不额外加回分红。
+export function yearChange(o: Pick<Asset, 'date' | 'series' | 'close'>) {
+  const prev = String(Number(o.date.slice(0, 4)) - 1)
+  const base = o.series.findLast(([d]) => d.startsWith(prev + '-'))?.[1]
+  return base && base > 0 ? (o.close / base - 1) * 100 : null
+}
 export function risk(values: number[]) {
   let high = values[0],
     dd = 0
@@ -90,6 +96,7 @@ export function evaluate(o: Asset, s: Settings, now = Date.now()) {
                 : '还有 ' + missing.length + ' 项未通过'
   return {
     ...o,
+    ytd: o.ytd ?? yearChange(o),
     dd,
     vol,
     ma,

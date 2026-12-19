@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search, Star, Download, ChartCandlestick, ListFilter, X } from 'lucide-vue-next'
+import { Trash2, Search, Star, Download, ChartCandlestick, ListFilter, X } from 'lucide-vue-next'
 import { signals as labels } from '@core/research'
 import ScoreHint from '../components/ScoreHint.vue'
 import { useMarket, keyOf } from '../market'
@@ -16,9 +16,9 @@ const q = ref(''),
   signal = ref('全部信号'),
   sort = ref('默认排序'),
   period = ref(120),
-  focus = ref('000300')
+  focus = ref('sh000001')
 const code = computed(() => String(route.params.code || ''))
-const picked = computed(() => m.list.find((x) => keyOf(x) === code.value))
+const picked = computed(() => m.inventory.find((x) => keyOf(x) === code.value))
 const error = ref('')
 watch(
   code,
@@ -38,8 +38,19 @@ watch(
   },
   { immediate: true },
 )
-const indices = computed(() => m.list.filter((x) => x.etf))
-const index = computed(() => indices.value.find((x) => x.code === focus.value)!)
+const indices = computed(() => m.inventory.filter((x) => x.etf))
+const index = computed(() => indices.value.find((x) => x.code === focus.value) ?? m.pool.benchmark)
+function changePool(key: string, name: string, remove: boolean) {
+  if (remove) {
+    if (!confirm('从标的池移除 ' + name + '？模拟持仓和流水会保留。')) return
+    m.remove(key, name)
+  } else {
+    m.add(key)
+    clear()
+    m.notify('已加入标的池 · ' + name)
+  }
+  if (code.value) router.replace('/market')
+}
 const dual = computed(() => indices.value.find((o) => o.code === q.value.trim()))
 const rows = computed(() => {
   const s = q.value.trim().toLowerCase()
@@ -53,6 +64,10 @@ const rows = computed(() => {
   )
   if (sort.value === '综合分从高到低') a.sort((x, y) => y.points - x.points)
   if (sort.value === 'PE 分位从低到高') a.sort((x, y) => x.rank - y.rank)
+  if (sort.value === '成交量从高到低')
+    a.sort((x, y) => (y.quote?.volume ?? -1) - (x.quote?.volume ?? -1))
+  if (sort.value === '总市值从高到低') a.sort((x, y) => (y.quote?.cap ?? -1) - (x.quote?.cap ?? -1))
+  if (sort.value === '年初至今从高到低') a.sort((x, y) => (y.ytd ?? -Infinity) - (x.ytd ?? -Infinity))
   if (sort.value === '股息率从高到低') a.sort((x, y) => y.dy - x.dy)
   return a
 })
@@ -66,14 +81,36 @@ function find() {
   if (rows.value.length && v) return show(keyOf(rows.value[0]))
   m.notify('请输入池内名称或 6 位 A 股代码')
 }
+function units(n: number | null | undefined, unit: string) {
+  if (n == null || n < 0) return '—'
+  if (unit === '手' && n >= 1e8) return fmt(n / 1e8) + '亿手'
+  return n >= 10000 ? fmt(n / 10000) + '万' + unit : fmt(n, unit === '手' ? 0 : 2) + unit
+}
 function download() {
   csv('青衡研究池-' + m.latest, [
-    ['名称', '代码', '日期', '价格', 'PE', 'PE分位%', '股息率%', '评分', '状态', '快照'],
+    [
+      '名称',
+      '代码',
+      '日期',
+      '价格',
+      '成交量（手）',
+      '总市值（亿元）',
+      '年初至今（%）',
+      'PE',
+      'PE分位%',
+      '股息率%',
+      '评分',
+      '状态',
+      '快照',
+    ],
     ...rows.value.map((x) => [
       x.name,
       x.code,
       x.date,
       x.close,
+      x.quote?.volume,
+      x.quote?.cap,
+      x.ytd,
       x.pe,
       x.rank,
       x.dy,
@@ -102,6 +139,7 @@ function clear() {
     <div class="card">
       <div class="row space">
         <select aria-label="查看指数" class="bare" v-model="focus">
+          <option value="sh000001">上证指数</option>
           <option v-for="o in indices" :key="keyOf(o)" :value="o.code">{{ o.name }}</option>
         </select>
         <div class="seg">
@@ -116,13 +154,28 @@ function clear() {
         </div>
       </div>
       <div class="row base">
-        <button class="plain price" @click="show(index.code)">{{ fmt(index.close) }}</button><b
+        <strong class="price" v-if="focus === 'sh000001'">{{ fmt(index.close) }}</strong>
+        <button v-else class="plain price" @click="show(index.code)">{{ fmt(index.close) }}</button><b
           :class="tone(index.quote?.change)"
           >{{ pct(index.quote?.change) }}</b
         ><small>{{ index.date }} {{ index.fallback ? '快照' : index.quote?.time }}</small>
       </div>
       <Chart :data="index.series.slice(-period)" />
-      <div class="stats">
+      <div v-if="!('rank' in index)" class="stats">
+        <div>
+          <small>开盘点位</small><b>{{ fmt(index.quote.open) }}</b>
+        </div>
+        <div>
+          <small>最高点位</small><b>{{ fmt(index.quote.top) }}</b>
+        </div>
+        <div>
+          <small>最低点位</small><b>{{ fmt(index.quote.bottom) }}</b>
+        </div>
+        <div>
+          <small>市盈率 PE</small><b>{{ fmt(index.quote.pe) }}</b>
+        </div>
+      </div>
+      <div v-else class="stats">
         <div>
           <small>市盈率 PE {{ index.peDate !== index.date ? index.peDate.slice(5) : '' }}</small
           ><b>{{ fmt(index.pe) }}</b>
@@ -167,7 +220,7 @@ function clear() {
   <section class="card pool">
     <div class="row space wrap heading">
       <h2 class="row">
-        <ChartCandlestick :size="20" />标的研究 <small>{{ rows.length }}</small>
+        <ChartCandlestick :size="20" />标的池 <small>{{ rows.length }}</small>
       </h2>
       <form class="row" @submit.prevent="find">
         <label class="search"
@@ -222,7 +275,15 @@ function clear() {
         </select>
         <select v-model="sort" aria-label="排序">
           <option
-            v-for="s in ['默认排序', '综合分从高到低', 'PE 分位从低到高', '股息率从高到低']"
+            v-for="s in [
+              '默认排序',
+              '综合分从高到低',
+              'PE 分位从低到高',
+              '股息率从高到低',
+              '成交量从高到低',
+              '总市值从高到低',
+              '年初至今从高到低',
+            ]"
             :key="s"
           >
             {{ s }}
@@ -252,10 +313,14 @@ function clear() {
             <th>研究信号</th>
             <th>最新价</th>
             <th>涨跌幅</th>
+            <th title="相对上年最后收盘价的未复权涨跌幅">年初至今</th>
+            <th title="当日累计成交量，按手计">成交量</th>
+            <th title="股票总市值或指数成分总市值">总市值</th>
             <th>近 60 日</th>
             <th>市盈率</th>
             <th>PE 分位</th>
             <th>股息率</th>
+            <th>操作</th>
           </tr>
         </thead>
         <tbody>
@@ -284,6 +349,13 @@ function clear() {
               >
             </td>
             <td :class="tone(o.quote?.change)">{{ pct(o.quote?.change) }}</td>
+            <td :class="tone(o.ytd)">{{ pct(o.ytd) }}</td>
+            <td :title="o.quote?.volume == null ? '暂无数据' : fmt(o.quote.volume, 0) + ' 手'">
+              {{ units(o.quote?.volume, '手') }}
+            </td>
+            <td :title="o.quote?.cap == null ? '暂无数据' : fmt(o.quote.cap) + ' 亿元'">
+              {{ units(o.quote?.cap, '亿') }}
+            </td>
             <td>
               <Chart :data="o.series.slice(-60)" small :class="tone(o.close - o.series.at(-60)![1])" />
             </td>
@@ -297,6 +369,16 @@ function clear() {
               </div>
             </td>
             <td>{{ fmt(o.dy) }}%</td>
+            <td>
+              <button
+                class="plain remove"
+                :aria-label="'移除标的' + o.name"
+                title="移除标的"
+                @click.stop="changePool(keyOf(o), o.name, true)"
+              >
+                <Trash2 :size="16" />移除
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -316,11 +398,25 @@ function clear() {
       </p>
       <button @click="clear">清除筛选</button>
     </div>
+    <details v-if="m.removed.length" class="restores">
+      <summary>已移除 {{ m.removed.length }} 个标的 · 点击恢复</summary>
+      <div class="row wrap">
+        <button v-for="r in m.removed" :key="r.key" @click="m.restore(r.key)">恢复{{ r.name }}</button>
+      </div>
+    </details>
     <p class="footnote">
+      成交量按手计，总市值按人民币计，指数采用成分合计口径。年初至今按上年最后收盘价计算，不含分红。<br />
       {{ m.report }} <span v-if="m.failed.length">· 未能载入 {{ m.failed.join('、') }}</span
       ><br />刷新会核对所有标的报价、估值和财报，历史回测样本独立维护。选择名称查看估值、风险与财报。输入池外股票的六位代码后点击查询。指数与
       ETF 分开计价。
     </p>
   </section>
-  <Detail v-if="code" :key="code" :item="picked" :error="error" @close="router.replace('/market')" />
+  <Detail
+    v-if="code"
+    :key="code"
+    :item="picked"
+    :error="error"
+    @pool="changePool"
+    @close="router.replace('/market')"
+  />
 </template>

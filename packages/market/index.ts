@@ -1,10 +1,13 @@
-import { isIndex, type Asset, type Pool, type Quote } from '../core/types'
+import { isIndex, type Asset, type Pool, type Quote, type Benchmark } from '../core/types'
 import { quotes, getIndex, getStock, ticker, priceOnly, stockRE } from './providers/sources'
+import { yearChange } from '../core/research'
 import saved from './data/snapshot.json'
-export const seed = saved as unknown as Pool
+import shanghai from './data/shanghai.json'
+export const seed = { ...saved, benchmark: shanghai } as unknown as Pool
 export { stockRE }
 export function snapshot(): Pool {
   return {
+    benchmark: { ...seed.benchmark, fallback: true },
     rows: seed.rows.map((o) => ({ ...o, fallback: true })),
     funds: seed.funds.map((o) => ({ ...o, fund: true, fallback: true })),
     at: 0,
@@ -13,6 +16,7 @@ export function snapshot(): Pool {
 function trim(x: Asset): Asset {
   return {
     ...x,
+    ytd: yearChange(x),
     series: x.series.slice(-241),
     pes: x.pes.filter((_, i, a) => a.length < 250 || i % 5 === 0 || i === a.length - 1),
     reports: x.reports?.slice(0, 10),
@@ -33,6 +37,7 @@ export async function fetchPool(): Promise<Pool> {
   const pool = snapshot()
   const ids = pool.rows.map((o) => (isIndex(o) ? 'sh' + o.code : ticker(o.code)))
   const qt: Record<string, Quote> = await quotes([
+    'sh000001',
     ...ids,
     ...pool.funds.map((x) => 'sh' + x.code),
   ]).catch(() => ({}))
@@ -55,7 +60,20 @@ export async function fetchPool(): Promise<Pool> {
       }
     }
   }
-  await Promise.all([work(), work(), work(), work()])
+  const benchmark = qt.sh000001
+  await Promise.all([
+    work(),
+    work(),
+    work(),
+    work(),
+    benchmark
+      ? priceOnly<Benchmark>(pool.benchmark, benchmark)
+          .then((x) => {
+            pool.benchmark = x
+          })
+          .catch(() => {})
+      : undefined,
+  ])
   pool.funds = pool.funds.map((o) => {
     const q = qt['sh' + o.code]
     return q && q.date >= o.date ? { ...q, fund: true, fallback: false } : o
