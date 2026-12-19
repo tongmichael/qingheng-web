@@ -1,3 +1,4 @@
+import type { Multiple, BankReport, IndustrySnapshot } from '../../core/industry-value'
 import type { Asset, Point, Quote } from '../../core/types'
 import { fetchURL, iso } from './transport'
 import { dividend } from './indicator'
@@ -13,11 +14,25 @@ function clean(v: unknown) {
     .replace(/[^\u3400-\u9fff0-9A-Za-z .·ⅡⅢ*()-]/g, '')
     .slice(0, 40)
 }
-async function em(code: string, reportName: string, sortColumns: string, pageSize: number) {
+export async function em(
+  code: string,
+  reportName: string,
+  sortColumns: string,
+  pageSize: number,
+  columns = 'ALL',
+  day?: string,
+) {
+  if (!stockRE.test(code) || (day !== undefined && !/^\d{4}-\d\d-\d\d$/.test(day)))
+    throw Error('证券或日期无效')
   const qs = new URLSearchParams({
     reportName,
-    columns: 'ALL',
-    filter: '(SECURITY_CODE="' + code + '")',
+    columns,
+    filter: reportName.startsWith('RPT_F10_FINANCE_')
+      ? '(SECUCODE="' +
+        code +
+        (code.startsWith('6') ? '.SH' : code.startsWith('92') ? '.BJ' : '.SZ') +
+        '")'
+      : '(SECURITY_CODE="' + code + '")' + (day ? "(TRADE_DATE='" + day + "')" : ''),
     pageNumber: '1',
     pageSize: String(pageSize),
     sortTypes: '-1',
@@ -57,12 +72,14 @@ export async function quotes(tickers: string[]) {
   }
   return obj
 }
-export function distribution(history: Asset['pes'], value: number) {
+export function distribution(history: Asset['pes'], value: number | null) {
   let a = history
     .map((x) => x[1])
     .filter((x): x is number => x !== null && x > 0 && Number.isFinite(x))
     .sort((a, b) => a - b)
-  if (a.length < 120 || !(value > 0)) throw Error('至少需要 120 个正 PE 样本和有效的当前估值')
+  // 日 PE 分位只用于图表。缺少正样本不阻断行情和按行业计算的月度估值。
+  if (a.length < 120 || value == null || !(value > 0) || !Number.isFinite(value))
+    return { rank: null, p20: null, p50: null, p80: null, days: a.length }
   let q = (v: number) => a[Math.floor((a.length - 1) * v)]
   return {
     rank: (a.filter((x) => x <= value).length * 100) / a.length,
@@ -147,6 +164,58 @@ export async function priceOnly<T extends { series: Point[]; date: string; code:
   applyQuote(series, q)
   return { ...o, series, date: q.date, close: q.close, quote: q, quoteOnly: true, fallback: false }
 }
+type RawRow = Record<string, unknown>
+// Preserve true month ends before display-series sampling. PCF precedes PS in the provider tuple.
+export function valuationRows(
+  code: string,
+  sector: string,
+  name: string,
+  ordered: RawRow[],
+  bank: BankReport[] = [],
+): IndustrySnapshot[] {
+  const multiple = (x: RawRow): Multiple => [
+    String(x.TRADE_DATE).slice(0, 10),
+    number(x.PE_TTM),
+    number(x.PB_MRQ),
+    number(x.PCF_OCF_TTM),
+    number(x.PS_TTM),
+  ]
+  const months = new Map<string, Multiple>()
+  const selected: IndustrySnapshot[] = []
+  for (const [i, x] of ordered.entries()) {
+    const row = multiple(x),
+      date = row[0],
+      month = date.slice(0, 7)
+    if (i >= ordered.length - 2)
+      selected.push({
+        code,
+        sector,
+        date,
+        close: Number(x.CLOSE_PRICE),
+        current: row,
+        history: [...months]
+          .filter(([m]) => m < month)
+          .slice(-36)
+          .map(([, r]) => r),
+        bank,
+        riskWarning: /^(?:S?\*?ST|退市)|退$/i.test(name),
+      })
+    months.set(month, row)
+  }
+  return selected
+}
+async function bankHistory(code: string): Promise<BankReport[]> {
+  const rows = await em(code, 'RPT_F10_FINANCE_MAINFINADATA', 'REPORT_DATE', 16)
+  return rows.map((r) => [
+    String(r.REPORT_DATE).slice(0, 10),
+    String(r.NOTICE_DATE).slice(0, 10),
+    String(r.UPDATE_DATE).slice(0, 10),
+    number(r.NONPERLOAN),
+    number(r.BLDKBBL),
+    number(r.HXYJBCZL),
+    number(r.NET_INTEREST_MARGIN),
+  ])
+}
 export async function getStock(code: string, q?: Quote | null, o?: Asset): Promise<Asset> {
   if (!stockRE.test(code)) throw Error('请输入沪深 A 股或 920 开头的北交所股票代码')
   let [a, f] = await Promise.all([
@@ -165,13 +234,13 @@ export async function getStock(code: string, q?: Quote | null, o?: Asset): Promi
   valid(series)
   let [date, close] = series.at(-1)!
 
-  const pe = q && q.date > date0 ? q.pe : (number(v?.PE_TTM) ?? q?.pe),
-    pb = q && q.date > date0 ? q.pb : (number(v?.PB_MRQ) ?? q?.pb),
-    dy = q?.dy
-  if (!pe || pe <= 0 || !pb || pb <= 0 || dy == null || dy < 0)
-    throw Error('估值或股息数据不足，暂停评分')
+  const pe = q && q.date > date0 ? q.pe : (number(v?.PE_TTM) ?? q?.pe ?? null),
+    pb = q && q.date > date0 ? q.pb : (number(v?.PB_MRQ) ?? q?.pb ?? null),
+    dy = q?.dy != null && q.dy >= 0 ? q.dy : null
   const sector = clean(v?.BOARD_NAME || f[0]?.BOARD_NAME),
     group = o?.group || (/银行/.test(sector) ? '银行' : '个股')
+  const name = clean(v?.SECURITY_NAME_ABBR || f[0]?.SECURITY_NAME_ABBR || q?.name) || code
+  const bank = /银行/.test(sector) ? await bankHistory(code).catch(() => []) : []
   let reports = f
     .filter((r) => /^\d{4}-\d\d-\d\d/.test(r.REPORTDATE))
     .map((r) => ({
@@ -189,7 +258,8 @@ export async function getStock(code: string, q?: Quote | null, o?: Asset): Promi
   return {
     code,
     group,
-    name: clean(v?.SECURITY_NAME_ABBR || f[0]?.SECURITY_NAME_ABBR || q?.name) || code,
+    name,
+    valuationRows: valuationRows(code, sector, name, a, bank),
     sector,
     etf: '',
     date,
@@ -201,11 +271,7 @@ export async function getStock(code: string, q?: Quote | null, o?: Asset): Promi
     pes,
     peDate: date0,
     pbDate: date0,
-    quoteOnly:
-      date0 !== date ||
-      !number(v?.PE_TTM) ||
-      number(v?.CLOSE_PRICE) !== close ||
-      (/银行/.test(sector) && !number(v?.PB_MRQ)),
+    quoteOnly: date0 !== date || number(v?.CLOSE_PRICE) !== close,
     ref: q?.date || date0,
     quote: q || null,
     reports,

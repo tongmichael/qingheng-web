@@ -14,9 +14,12 @@ test.afterEach(() => expect(errors).toEqual([]))
 test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => {
   await p.goto('/')
   await expect(p.locator('.research tbody tr')).toHaveCount(16)
-  await expect(p.locator('.research thead')).toContainText('RSI 14')
+  await expect(p.locator('.research thead th')).toHaveCount(8)
   await expect(p.locator('.research thead')).toContainText('综合分')
-  await expect(p.locator('.research thead')).toContainText('研究信号')
+  await expect(p.locator('main')).not.toContainText(
+    /研究信号|RSI|MACD|市盈率|股息率|倍数分歧|历史中枢|PE 分位/,
+  )
+  await expect(p.getByLabel('筛选信号')).toHaveCount(0)
   await expect(p.locator('main')).not.toContainText('自定义')
   await p.getByLabel('官方成分筛选').selectOption('H30269')
   await expect(p.locator('.research tbody')).toContainText('招商银行')
@@ -24,10 +27,8 @@ test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => 
   await p.getByLabel('官方成分筛选').selectOption('')
   await btn(p, '综合分').hover()
   await expect(p.getByRole('tooltip')).toContainText('50 分')
-  await p.locator('.research tr').filter({ hasText: '招商银行' }).locator('td .score').hover()
-  await expect(p.getByRole('tooltip')).toContainText('招商银行')
-  await p.locator('.summary button').filter({ hasText: '估值分歧' }).click()
-  await expect(p.getByLabel('筛选信号')).toHaveValue('估值分歧')
+  await btn(p, '银行').click()
+  await expect(p.locator('.research tbody tr')).toHaveCount(6)
   await btn(p, '全部').click()
   await p.getByLabel('搜索标的').fill('000510')
   await expect(btn(p, '深市 000510 股票')).toBeVisible()
@@ -35,9 +36,14 @@ test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => 
   await btn(p, '查询').click()
   const d = p.getByRole('dialog')
   await expect(d).toContainText('招商银行')
+  await expect(d).toContainText('估值合理')
+  for (const field of ['研究信号', 'RSI 14', 'MACD', '股息率', 'PE 分位', '中证指数官方样本'])
+    await expect(d).toContainText(field)
+  await d.getByRole('button', { name: '60日' }).click()
+  await expect(d.locator('.seg .selected')).toHaveText('60日')
   await btn(p, '估值').click()
-  await expect(d).toContainText('qh-cn-value')
-  await expect(d).toContainText('银行 PB')
+  await expect(d).toContainText('qh-industry')
+  await expect(d).toContainText('银行修正')
   for (const name of ['多策略', '风险', '财报']) await btn(p, name).click()
   await expect(d).toContainText('加权 ROE')
   await btn(p, '关闭详情').click()
@@ -126,8 +132,7 @@ test('黄金切换、报价时间、美元与利率、明细和导出', async ({
   expect((await data).suggestedFilename()).toContain('月线')
   await btn(p, '日线').click()
   await expect(p.locator('main')).not.toContainText('NaN')
-  await p.getByRole('link', { name: '黄金计算方法' }).click()
-  await expect(p.locator('#gold-method h2')).toBeInViewport()
+  await expect(p.locator('.goldPage')).toContainText('核对上金所数据')
 })
 test('旧分享地址兼容、独立访客账户互不可见', async ({ page: p, browser }) => {
   await p.goto('/?symbol=600036')
@@ -144,8 +149,9 @@ test.describe('手机触屏', () => {
   test('手机可操作，无页面横向溢出', async ({ page: p }) => {
     await p.setViewportSize({ width: 375, height: 810 })
     await p.goto('/')
-    await p.locator('.research tr').filter({ hasText: '招商银行' }).locator('td .score').tap()
-    await expect(p.getByRole('tooltip')).toContainText('招商银行')
+    await p.locator('.research tr').filter({ hasText: '招商银行' }).locator('.name').tap()
+    await expect(p.getByRole('dialog')).toContainText('研究信号')
+    await btn(p, '关闭详情').tap()
     for (const name of ['市场观察', '黄金', '模拟盘', '我的策略管理', '策略说明']) {
       await p.getByRole('navigation').getByRole('link', { name, exact: true }).click()
       await expect(p.locator('h1')).toHaveText(name)
@@ -204,19 +210,30 @@ test('实时取数、添加池外股票、刷新并复查标的', async ({ page:
   await expect(p.locator('.research tbody')).toContainText('贵州茅台')
 })
 
-test('两位访客偏好和持仓不同，16 个标的综合分和研究信号一致', async ({ page: p, browser }) => {
+test('两位访客偏好和持仓不同，16 个标的综合分与个股详情中的研究信号一致', async ({
+  page: p,
+  browser,
+}) => {
   const getBook = async (t: Page) => {
     await t.goto('/#/market')
     await expect(t.locator('.research tbody tr')).toHaveCount(16)
     await expect(t.locator('.sync')).not.toContainText('正在更新', { timeout: 50000 })
-    return t
+    const scores = await t
       .locator('.research tbody tr')
       .evaluateAll((rows) =>
-        rows.map((r) => [...r.querySelectorAll('td')].slice(0, 3).map((c) => c.textContent?.trim())),
+        rows.map((r) => [
+          r.querySelector('.name')?.textContent?.trim(),
+          r.querySelector('.scoreValue')?.textContent?.trim(),
+        ]),
       )
+    await t.locator('.name').filter({ hasText: '东山精密' }).first().click()
+    const signal = await t.getByRole('dialog').locator('.tag').first().innerText()
+    await btn(t, '关闭详情').click()
+    return { scores, signal }
   }
   const original = await getBook(p)
-  expect(original.some((r) => /\d/.test(r[1] ?? '') && r[2] === '估值分歧')).toBe(true)
+  expect(original.scores.filter((r) => /\d/.test(r[1] ?? ''))).toHaveLength(10)
+  expect(original.signal).toBe('估值偏高')
   const second = await browser.newPage()
   try {
     await second.goto('/#/plan')
@@ -232,12 +249,132 @@ test('两位访客偏好和持仓不同，16 个标的综合分和研究信号�
     await second.reload()
     expect(await getBook(second)).toEqual(original)
     await second.getByLabel('排序', { exact: true }).selectOption('综合分从高到低')
-    await expect(second.locator('.research tbody tr').first().locator('.score b')).not.toHaveText('—')
-    await expect(second.locator('.research tbody tr').last().locator('.score b')).toHaveText('—')
+    await expect(second.locator('.research tbody tr').first().locator('.scoreValue')).not.toHaveText('—')
+    await expect(second.locator('.research tbody tr').last().locator('.scoreValue')).toHaveText('—')
     await second.goto('/#/rules')
     await expect(second.locator('main')).toContainText('综合分与研究信号')
     await expect(second.locator('main')).not.toContainText('自定义')
   } finally {
     await second.close()
   }
+})
+
+test('策略说明可验算、切换行业、切换股票和查看研究结果', async ({ page: p }) => {
+  await p.goto('/#/rules')
+  await expect(p.locator('main')).not.toContainText('黄金')
+  await expect(p.locator('.tryResult')).toContainText('70.94')
+  await btn(p, '回到 10 元').click()
+  await expect(p.locator('.tryResult')).toContainText('50.00')
+  await expect(p.getByLabel('选择估值行业').locator('option')).toHaveCount(32)
+  await p.getByLabel('选择估值行业').selectOption('食品饮料')
+  await expect(p.locator('.metric').first()).toContainText('55%')
+  await expect(p.locator('.worked')).toContainText('46.30')
+  await p.getByLabel('选择换算示例').selectOption('002384')
+  await expect(p.locator('.worked')).toContainText('估值偏高')
+  await expect(p.locator('.worked')).toContainText('倍数分歧')
+  await expect(p.locator('.worked')).toContainText('24.93')
+  const pagePromise = p.waitForEvent('popup')
+  await p.getByRole('link', { name: '看分组与行业结果' }).click()
+  const lab = await pagePromise
+  await expect(lab.locator('body')).toContainText('540', { timeout: 12000 })
+  await lab.close()
+})
+for (const width of [320, 375, 430, 1024, 1366])
+  test('标的池横向、纵向滚动时首尾和表头固定 ' + width, async ({ page: p }) => {
+    await p.setViewportSize({ width, height: 820 })
+    await p.goto('/#/market')
+    const grid = p.locator('.research')
+    await expect(grid.locator('tbody tr')).toHaveCount(16)
+    await p.locator('.poolGrid').evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await expect(p.locator('.poolSummary')).toBeInViewport({ ratio: 0.99 })
+    if (width < 980) {
+      const summary = (await p.locator('.poolSummary').boundingBox())!
+      expect(summary.y + summary.height).toBeLessThan((await p.locator('aside').boundingBox())!.y)
+    }
+    const wrap = grid.locator('.el-scrollbar__wrap')
+    const overflow = await wrap.evaluate((e) => e.scrollWidth - e.clientWidth)
+    if (width < 1200) expect(overflow).toBeGreaterThan(60)
+    else expect(overflow).toBeLessThan(2)
+    const first = grid.locator('tbody tr').nth(5)
+    const pos = async () =>
+      Promise.all(
+        [
+          first.locator('td').first(),
+          first.locator('td').last(),
+          first.locator('td').nth(3),
+          grid.locator('thead th').first(),
+          p.locator('.poolSummary'),
+        ].map(async (l) => (await l.boundingBox())!),
+      )
+    if (width < 600) {
+      const headers = grid.locator('thead th')
+      const right = (await headers.last().boundingBox())!.x
+      const visibleEnd = width >= 414 ? 3 : 2
+      await expect
+        .poll(async () => {
+          const last = (await headers.nth(visibleEnd).boundingBox())!
+          return Math.abs(right - last.x - last.width)
+        })
+        .toBeLessThan(2)
+    }
+    const a = await pos()
+    await wrap.evaluate((e) => e.scrollTo(475, 240))
+    if (overflow > 60) await expect.poll(() => wrap.evaluate((e) => e.scrollLeft)).toBeGreaterThan(60)
+    await expect.poll(() => wrap.evaluate((e) => e.scrollTop)).toBeGreaterThan(100)
+    await expect(p.getByRole('tooltip')).toHaveCount(0)
+    const b = await pos()
+    expect(Math.abs(a[0].x - b[0].x)).toBeLessThan(2)
+    expect(Math.abs(a[1].x - b[1].x)).toBeLessThan(2)
+    expect(Math.abs(a[3].y - b[3].y)).toBeLessThan(2)
+    expect(Math.abs(a[4].y - b[4].y)).toBeLessThan(2)
+    if (overflow > 60) expect(a[2].x - b[2].x).toBeGreaterThan(60)
+    expect(a[2].y - b[2].y).toBeGreaterThan(100)
+    expect(b[1].x - b[0].x - b[0].width).toBeGreaterThan(140)
+    await expect(p.locator('.poolSummary')).toContainText('16 个标的')
+  })
+
+test('按需展示科技股增长测算，价格标签与分歧分开', async ({ page: p }) => {
+  await p.setViewportSize({ width: 375, height: 812 })
+  const calls: string[] = []
+  p.on('request', (r) => {
+    if (r.url().includes('RPT_F10_FINANCE_G')) calls.push(r.url())
+  })
+  await p.goto('/#/market')
+  await expect(p.locator('.research tbody tr')).toHaveCount(16)
+  await expect(p.locator('.sync')).not.toContainText('正在更新', { timeout: 50000 })
+  await p.locator('.name').filter({ hasText: '东山精密' }).first().click()
+  const dialog = p.getByRole('dialog')
+  await expect(dialog.locator('.tag')).toHaveText('估值偏高')
+  await expect(dialog).toContainText('倍数分歧')
+  expect(calls.length).toBe(0)
+  await btn(p, '查看增长测算 →').click()
+  const tech = dialog.locator('.techReview')
+  if (process.env.LIVE) {
+    await expect(tech.locator('.growthCases > div')).toHaveCount(3, { timeout: 25000 })
+    await expect(tech).toContainText('报表期末')
+    if ((await tech.innerText()).includes('2026-12-18'))
+      await expect(tech.locator('.central')).toContainText('39.78%')
+    expect(calls.length).toBe(3)
+    await btn(p, '概览').click()
+    await btn(p, '估值').click()
+    await expect(tech.locator('.growthCases')).toBeVisible()
+    expect(calls.length).toBe(3)
+  } else {
+    await expect(tech).toContainText('未能核对')
+    await expect(tech.locator('.growthCases')).toHaveCount(0)
+  }
+  await expect(dialog.locator('.worked')).toContainText('估值偏高')
+  expect(await tech.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThan(2)
+  await btn(p, '关闭详情').click()
+  await p.goto('/#/rules')
+  for (const label of ['估值过低', '估值偏低', '估值合理', '估值偏高', '估值过高'])
+    await expect(p.locator('.signalsGuide')).toContainText(label)
+  await p.locator('.techGuide summary').first().click()
+  await expect(p.locator('.techGuide')).toContainText('第六年现金流')
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThan(2)
+  const popup = p.waitForEvent('popup')
+  await p.getByRole('link', { name: '试算增长与查看检验' }).click()
+  const lab = await popup
+  await expect(lab.locator('#answer')).toContainText('%')
+  await lab.close()
 })

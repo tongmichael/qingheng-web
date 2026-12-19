@@ -1,6 +1,8 @@
+import { priceLabel } from './rating-tags'
 import { technical } from './indicators'
 import { type Asset, type Benchmark } from './types'
-import { rateStock, type Valuation } from './valuation'
+import { industryValue, type IndustrySnapshot, type IndustryValue } from './industry-value'
+import { isIndex } from './types'
 const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length
 // 以上一自然年末可得收盘为基期，不额外加回分红。
 export function yearChange(o: Pick<Asset, 'date' | 'series' | 'close'>) {
@@ -29,12 +31,51 @@ export function completedDay(b: Benchmark) {
   if (/^(1[5-9]|2[0-3]):[0-5]\d$/.test(q.time)) return b.date
   return b.series.findLast(([d]) => d < b.date)?.[0] ?? null
 }
-export function evaluate(o: Asset, asOf: string, archived?: Valuation) {
+export type Rating = IndustryValue & { close: number | null; source?: IndustrySnapshot }
+export function publicRating(s: IndustrySnapshot, asOf: string): Rating {
+  return { ...industryValue(s, asOf), close: s.close, source: s }
+}
+function currentRating(o: Asset, asOf: string): Rating {
+  const input = o.valuationRows?.find((row) => row.date === asOf && row.code === o.code)
+  const q = o.quote
+  const sameDay = q?.date === asOf
+  // Intraday quotes may differ from the latest completed close. Never mix them.
+  const valid =
+    q &&
+    !q.fallback &&
+    q.code === o.code &&
+    (sameDay
+      ? /^(1[5-9]|2[0-3]):[0-5]\d$/.test(q.time) &&
+        q.close === input?.close &&
+        o.date === asOf &&
+        o.close === q.close &&
+        !o.quoteOnly
+      : q.date > asOf && o.series.some(([d, p]) => d === asOf && p === input?.close))
+  if (input && valid && !o.fallback && !isIndex(o)) return publicRating(input, asOf)
+  const missing = publicRating(
+    {
+      code: o.code,
+      sector: '',
+      date: asOf,
+      close: 0,
+      current: [asOf, null, null, null, null],
+      history: [],
+    },
+    asOf,
+  )
+  delete missing.source
+  missing.close = null
+  missing.tag = isIndex(o) ? '暂不适用' : '无法评估'
+  missing.notes = [isIndex(o) ? '指数不套用个股估值公式。' : '未取得同一交易日的完整收盘数据。']
+  return missing
+}
+export function evaluate(o: Asset, asOf: string, archived?: Rating) {
   const { dd, vol } = risk(o.series.slice(-241).map((r) => r[1]))
   const tech = technical(o.series.slice(-241))
   // An explicitly dated historical publication is independent of the displayed quote.
   const published = archived?.asOf === asOf && archived.code === o.code
-  const rating = published ? archived : rateStock(o, asOf)
+  const rating = published ? archived : currentRating(o, asOf)
+  const labels = priceLabel(rating)
   return {
     ...o,
     tech,
@@ -45,18 +86,9 @@ export function evaluate(o: Asset, asOf: string, archived?: Valuation) {
     ma: tech.sma200,
     rating,
     points: rating.score,
-    status: rating.tag,
+    labels,
+    status: isIndex(o) ? '暂不适用' : (labels.price ?? '无法评估'),
     published,
   }
 }
 export type Analysis = ReturnType<typeof evaluate>
-export const signals: Valuation['tag'][] = [
-  '显著低估',
-  '偏低',
-  '合理',
-  '偏高',
-  '严重高估',
-  '估值分歧',
-  '无法评估',
-  '暂不适用',
-]

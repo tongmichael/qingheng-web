@@ -17,6 +17,9 @@ class MarketController {
   @Get('stock') stock(@Query('code') code: unknown, @Query('refresh') refresh: string) {
     return this.market.stock(code, refresh === '1')
   }
+  @Get('technology') technology(@Query('code') code: unknown, @Query('day') day: unknown) {
+    return this.market.technology(code, day)
+  }
   @Get('gold') gold() {
     return process.env.MARKET_OFFLINE === '1' ? initialGold : loadGold()
   }

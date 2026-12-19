@@ -300,7 +300,7 @@ function download() {
     <section class="card stack prose">
       <div class="row space wrap">
         <h2>读懂三种金价</h2>
-        <RouterLink to="/rules#gold-method">黄金计算方法</RouterLink>
+        <a :href="refs.sge" target="_blank" rel="noreferrer">核对上金所数据</a>
       </div>
       <p>
         国内现货显示上金所 Au99.99，按人民币每克报价。国际现货显示每金衡盎司美元价格。黄金 ETF

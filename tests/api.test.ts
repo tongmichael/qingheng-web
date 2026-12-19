@@ -20,6 +20,8 @@ test('NestJS 离线接口和路由边界', async () => {
     for (const path of ['', '?code=abc', '?code=600036&code=600037', '?code=600036%27'])
       assert.equal((await get('/api/stock' + path)).status, 400)
     assert.equal((await get('/api/stock?code=600036')).status, 503)
+    assert.equal((await get('/api/technology?code=002384&day=2026-02-30')).status, 400)
+    assert.equal((await get('/api/technology?code=002384&day=2026-12-18')).status, 503)
     assert.equal((await get('/.env')).status, 404)
     assert.equal((await get('/apps/api/src/main.ts')).status, 404)
   } finally {

@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>青衡 · 科技股反向 DCF</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f7;color:#18343e;font:15px/1.65 'Segoe UI','Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1080px;margin:auto;padding:0 22px}header{background:white;border-bottom:1px solid #dfe8e8}header>div,.row,label{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header>div{height:64px}header b{font-size:19px}header b span{background:#00786a;color:white;border-radius:8px;padding:5px 10px;margin-right:12px}h1{font-size:clamp(25px,4vw,34px);margin:26px 0 4px;line-height:1.35}h2{font-size:19px;margin:0 0 6px}p{margin:5px 0 10px}small,.sub,footer{font-size:13px;color:#566d76}a{color:#007467;text-decoration:none}section{margin:18px 0;background:white;border:1px solid #dbe6e7;border-radius:15px;padding:22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:19px}.result{background:#113e42;color:white;padding:21px 24px;border-radius:12px}.result small{color:#bee3db}.result strong{display:block;font-size:36px;color:#a6f2d6;line-height:1.5}.result p{font-size:14px}.result hr{border:0;border-top:1px solid #42706e;margin:14px 0}input{width:100%;accent-color:#00796b;margin:7px 0 15px}label b{color:#00786a}select,button{font:inherit;font-size:14px;padding:7px 11px;border:1px solid #ccdadd;color:inherit;border-radius:7px;background:white;cursor:pointer}.note{background:#e9f6f3;padding:12px 15px;border-radius:9px;color:#165f54;margin:14px 0 0}.scroll{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:14px}th,td{padding:10px;border-bottom:1px solid #e7eeee}th{background:#f4f8f8;font-weight:500}th:first-child,td:first-child{text-align:left}.filters{display:flex;flex-wrap:wrap;gap:8px}.tags{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.tags span{background:#e6f5f1;color:#006956;padding:4px 10px;border-radius:6px}.tags span:nth-child(3){background:#eff3f4;color:#47626e}.tags span:nth-child(n+4){background:#fff0e6;color:#96481f}footer{margin:18px 0 38px}#warn{font-size:13px;color:#d6e8e6}
+@media(max-width:690px){main,header>div{padding:0 13px}section{padding:16px}.grid{grid-template-columns:1fr;gap:12px}.result{padding:17px}header b{font-size:16px}header small{font-size:12px}table{font-size:13px}.filters{gap:5px}select{padding:6px}.tags{font-size:13px}}
+</style></head><body><header><div><b><span>青衡</span>科技股研究</b><small>截至 2026-12-18</small></div></header>
+<main><h1>现价要求营收增长多快？</h1><p class="sub">从市场给出的企业价值倒推未来五年营收年复合增速。改变假设只影响试算，不改全站评级。</p>
+<section><div class="row"><h2>反向 DCF 试算</h2><button id="reset">恢复示例</button></div>
+<div class="grid"><div id="inputs"></div><div class="result" aria-live="polite"><small>未来五年隐含营收年增速</small><strong id="answer"></strong><p id="level"></p><hr><div id="curve"></div><p id="warn"></p></div></div><p class="sub">虚构公司示例。当前税后经营利润率 8%，永续增速 2.5%。企业价值等于股权市值加净负债和少数股东权益。折现率越高、再投资需求越大，支撑同一价格的难度通常越大。</p></section>
+<section><h2>同一套标签，分行业计算</h2><div class="tags"><span>估值过低</span><span>估值偏低</span><span>估值合理</span><span>估值偏高</span><span>估值过高</span></div>
+<p>相对行业模型给出的本股历史中枢，折价或溢价达到 10% 进入偏低或偏高。折价至少 30% 或溢价至少 40% 且多项证据一致，才给极端标签。</p>
+<div class="scroll" id="examples"></div><p class="sub">表内百分比是不同折现率下的五年隐含年增速。最新报表期为 2026 年三季度。三家样例的经营现金流都未覆盖资本开支。估值标签只衡量相对价格，持有和买入还需要单独核查。</p></section>
+<section><div class="row"><h2>反向 DCF 改善了选股吗？</h2><div class="filters"><select id="group" aria-label="样本"><option value="all">全部 240 只</option><option value="primary">主样本 180 只</option><option value="check">复核 60 只</option></select><select id="duration" aria-label="持有期"><option>21</option><option>63</option><option>126</option><option selected>252</option><option>504</option></select>交易日</div></div>
+<p class="sub" id="scope"></p><div id="results" class="scroll"></div><p class="note" id="finding"></p>
+<p class="sub">每月按分数分五组。高减低表示最高组与最低组的平均收益差，单位为百分点。隐含增速与历史增长之差越小，压力分越高。融合试验包含 50% 行业分、25% 压力分和 25% 经营质量分。持有期相互重叠，区间仅供参考。</p>
+<h2 id="tagTitle"></h2><div id="tagHistory" class="scroll"></div><p class="sub">按每条股票月记录等权，包含有行业分但无法反推增长率的股票。正收益占比衡量这类股票在所选期间赚钱的比例。它不能代表买入策略胜率。</p></section>
+<section><h2>亏损科技股能看什么？</h2><p id="loss"></p><p>反向 DCF 可以帮助判断价格要求有多高。模型会在企业价值不随增速单调上升、数据不充分或结果超出搜索区间时停止报数。</p>
+<h2>个人动作如何判断？</h2><p>“可考虑买入”仅限模拟。空仓、偏低或过低、公共分至少 65、证据完整且独立检查通过才有资格。科技股还要通过盈利、现金流和增长压力等检查。已有仓位单独评估是否持有。</p><p>按财报修订日严格筛选后，只有 15 条记录可观察 21 日收益，3 条盈利，平均收益 −3.97%。缺少可观察满 252 日的记录，无法验证这一标签的长期胜率。</p></section>
+<footer>东方财富历史日线与财报 · 2021 年起月末评分，次日收盘进入，双边各扣 0.15%。历史分类和财报存在回填风险。 <a href="../valuation-lab/index.html">行业估值回测 ↗</a></footer></main>
+<script>
+/*CORE*/
+const data=/*DATA*/,el=id=>document.getElementById(id)
+const ranges=[['sales','当前年营收',20,300,1,100,'亿元'],['ev','企业价值',40,1200,5,250,'亿元'],['endMargin','第五年税后经营利润率',4,28,.5,14,'%'],['turnover','新增营收 / 再投资',.5,4,.1,2,'倍'],['wacc','折现率',7,15,.5,10,'%']]
+const show=r=>r.state==='solved'?r.growthPct.toFixed(2)+'%':({above:'超过 100%',below:'低于 −20%',invalid:'假设无效',ambiguous:'无法可靠反推'})[r.state]
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(a=>'<tr>'+a.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+function reset(){el('inputs').innerHTML=ranges.map(([id,name,min,max,step,v,u])=>'<label for="'+id+'">'+name+'<b id="'+id+'N"></b></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+v+'" step="'+step+'">').join('');calc()}
+function calc(){
+ const p={terminal:.025,startMargin:.08}
+ for(const [id,,,,,,u] of ranges){p[id]=+el(id).value;el(id+'N').textContent=String(p[id])+u}
+ p.wacc/=100;p.endMargin/=100
+ const root=reverseDCF(p,p.ev)
+ el('answer').textContent=show(root)
+ el('level').textContent=root.state==='solved'?'第五年营收约 '+(p.sales*(1+root.growthPct/100)**5).toFixed(1)+' 亿元。':'当前假设下不输出精确增速。'
+ el('curve').innerHTML=[-1.5,0,1.5].map(d=>'<div class="row"><small>折现率 '+(p.wacc*100+d).toFixed(1)+'%</small><b>'+show(reverseDCF({...p,wacc:p.wacc+d/100},p.ev))+'</b></div>').join('')
+ el('warn').textContent='这些数值描述价格要求，不能当作业绩预测。'
+}
+el('inputs').oninput=calc;el('reset').onclick=reset;reset()
+el('examples').innerHTML=table(['历史样例','公共估值','状态','第五年税后经营利润率','折现 8.5%','折现 10%','折现 11.5%'],data.examples.map(x=>[x.name,x.tag||'—',x.condition,(100*x.tech.margin).toFixed(2)+'%',...x.tech.scenarios.map(show)]))
+el('loss').textContent='全部样本中，满足建模数据要求且滚动归母利润不大于零的 '+data.counts.loss+' 条记录里，有 '+data.counts.lossSolved+' 条可以反推增长率。其中 '+data.counts.lossWithoutRatingSolved+' 条没有公共行业分。按 252 个交易日检验，压力分与后续收益的平均秩相关为 '+data.loss.ic.toFixed(3)+'，未显示稳定的选股能力。'
+function render(){
+ const x=data.report[el('group').value][el('duration').value]
+ el('tagTitle').textContent='五档估值标签的表现 · '+el('group').selectedOptions[0].textContent+' · '+el('duration').value+' 个交易日'
+ const asPct=v=>v.toFixed(2)+'%'
+ el('tagHistory').innerHTML=table(['公共估值','股票月数','股票数','平均收益','收益中位数','正收益占比'],[...document.querySelectorAll('.tags span')].map(t=>{const a=x.tags.find(v=>v.tag===t.textContent);return a?[a.tag,a.n,a.stocks,asPct(a.mean),asPct(a.median),asPct(a.positive)]:[t.textContent,0,0,'—','—','—']}))
+ el('scope').textContent=x.base.months+' 个信号月 · '+x.base.n.toLocaleString()+' 条可配对股票月记录 · 三种算法用相同样本'
+ el('results').innerHTML=table(['模型','高减低','差值近似 95% 区间','平均秩相关','高组正收益占比'],[[x.base,'行业相对分'],[x.reverse,'反向 DCF 压力分'],[x.fusion,'融合试验分']].map(([v,k])=>[k,v.diff.toFixed(2),v.spreadCI.map(t=>t.toFixed(2)).join(' 至 '),v.ic.toFixed(3),v.topWin.toFixed(1)+'%']))
+ const gap=x.fusion.diff-x.base.diff
+ el('finding').textContent='加入增长压力和经营质量后，高低组收益差'+(gap>=0?'扩大':'缩小')+'了 '+Math.abs(gap).toFixed(2)+' 个百分点。各样本和持有期的结果不一致，保留行业相对分作为公共评分。'
+}
+el('group').onchange=render;el('duration').onchange=render;render()
+if(location.protocol==='file:')document.querySelector('footer a').hidden=true
+</script></body></html>

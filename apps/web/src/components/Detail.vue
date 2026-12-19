@@ -3,16 +3,20 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { X, Link2, Plus, Trash2 } from 'lucide-vue-next'
 import { type Analysis } from '@core/research'
 import { isIndex } from '@core/types'
-import { fmt, pct, tone, badge } from '../format'
+import { fmt, pct, percent, tone, badge } from '../format'
 import { useStandard, indices } from '../standard'
 import { consUrl } from '../../../../packages/market/members'
 import { useMarket, keyOf } from '../market'
 import Chart from './Chart.vue'
+import { techProfile } from '@core/tech-dcf'
+import TechnologyReview from './TechnologyReview.vue'
+import RatingSteps from './RatingSteps.vue'
 const { item: o, error } = defineProps<{ item?: Analysis; error: string }>()
 const emit = defineEmits(['close', 'pool'])
 const std = useStandard()
 const m = useMarket(),
   tab = ref('概览'),
+  period = ref(240),
   panel = ref<HTMLDialogElement>(),
   share = ref('')
 onMounted(() => panel.value?.showModal())
@@ -42,31 +46,40 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
           <strong class="price">{{ fmt(o.close) }}</strong><b :class="tone(o.quote?.change)">{{
             pct(o.quote?.change)
           }}</b
-          ><span class="tag" :class="badge(o.status)">{{ o.status }}</span>
-          <span>综合分 {{ fmt(o.points, 1) }}</span>
+          ><span v-if="!isIndex(o)" class="row"
+            ><small>研究信号</small
+            ><span class="tag" :class="badge(o.status)">{{ o.status }}</span></span
+          >
+          <span v-if="!isIndex(o)">综合分 {{ fmt(o.points) }}</span>
         </div>
         <small
           >{{ o.sector || o.group }}　报价 {{ o.date }} {{ o.quote?.time }}　{{
             o.etf ? '对应 ETF ' + o.etf : ''
           }}</small
         >
-        <div
-          class="note"
-          :class="{ warn: o.rating.status === 'conflict' || o.rating.status === 'unavailable' }"
-        >
+        <div class="note" :class="{ warn: o.rating.status !== 'ok' && !isIndex(o) }">
           <b>{{ o.rating.asOf }} · {{ o.published ? '收盘存档' : '统一估值' }}</b
           >　
           <template v-if="o.rating.reference"
-            >收盘 {{ fmt(o.rating.close) }} 元，基准价 {{ fmt(o.rating.reference.base) }} 元，溢价率
-            {{ pct(o.rating.premiumPct, 1) }}。</template
+            >收盘 {{ fmt(o.rating.close) }} 元，基准价 {{ fmt(o.rating.reference) }} 元，溢价率
+            {{ pct(o.rating.premiumPct) }}。</template
           >
-          <template v-else-if="o.rating.status === 'conflict'"
-            >历史估值 {{ fmt(o.rating.history?.score, 1) }} 分，基本面
-            {{ fmt(o.rating.fundamental?.score, 1) }} 分。分歧较大，暂停合成。</template
+          <template v-else>{{ o.rating.notes.at(-1) }}</template>
+          <small v-if="!isIndex(o)"
+            >数据核验 · {{ o.labels.condition
+            }}<template v-if="o.rating.status === 'limited'"
+              >　{{ o.labels.notes.join('。') }}</template
+            ></small
           >
-          <template v-else>{{
-            isIndex(o) ? '指数不适用个股盈利模型，可核对估值与波动。' : o.rating.reasons.at(-1)
-          }}</template>
+          <button
+            v-if="
+              !isIndex(o) && techProfile(o.rating.source?.sector || o.sector || '') && tab !== '估值'
+            "
+            class="plain"
+            @click="tab = '估值'"
+          >
+            查看增长测算 →
+          </button>
           <small v-if="o.priceStale || o.date !== o.rating.asOf"
             >报价与收盘评级分别标注日期。{{ o.priceStale ? '报价为历史参考。' : '' }}</small
           >
@@ -82,7 +95,20 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
           </button>
         </div>
         <template v-if="tab === '概览'">
-          <Chart :data="o.series.slice(-240)" :digits="2" />
+          <div class="row space">
+            <h3>价格走势</h3>
+            <div class="seg">
+              <button
+                v-for="n in [60, 120, 240]"
+                :key="n"
+                :class="{ selected: n === period }"
+                @click="period = n"
+              >
+                {{ n }}日
+              </button>
+            </div>
+          </div>
+          <Chart :data="o.series.slice(-period)" :digits="2" />
           <div class="stats">
             <div>
               <small>PE</small><b>{{ fmt(o.pe) }}</b>
@@ -91,10 +117,10 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
               <small>PB</small><b>{{ fmt(o.pb) }}</b>
             </div>
             <div>
-              <small>股息率</small><b>{{ fmt(o.dy) }}%</b>
+              <small>股息率</small><b>{{ percent(o.dy) }}</b>
             </div>
             <div>
-              <small>PE 分位</small><b>{{ fmt(o.rank, 1) }}%</b>
+              <small>PE 分位</small><b>{{ percent(o.rank, 1) }}</b>
             </div>
           </div>
           <small>PE {{ o.peDate }}　PB {{ o.pbDate || o.ref }}　股息 {{ o.ref }}</small>
@@ -105,8 +131,12 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
                 v-for="[k, v] in [
                   ['50 日均线', fmt(o.tech.sma50)],
                   ['200 日均线', fmt(o.tech.sma200)],
+                  ['RSI 14', fmt(o.tech.rsi, 1)],
+                  ['相对 200 日线', o.close >= o.ma ? '线上' : '线下'],
                   ['MACD 快线', fmt(o.tech.dif, 3)],
                   ['信号线', fmt(o.tech.dea, 3)],
+                  ['MACD', o.tech.macd],
+                  ['动量', o.tech.zone],
                 ]"
                 :key="k"
               >
@@ -134,96 +164,56 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
           >
         </template>
         <template v-if="tab === '估值'">
-          <section v-if="!isIndex(o)" class="stack">
-            <div class="row space wrap">
-              <h3>综合分依据 · {{ o.rating.tag }}</h3>
-              <small>{{ o.rating.version }} · {{ o.rating.asOf }}</small>
+          <template v-if="!isIndex(o)">
+            <TechnologyReview
+              v-if="techProfile(o.rating.source?.sector || o.sector || '')"
+              :rating="o.rating"
+            />
+            <RatingSteps :rating="o.rating" />
+            <RouterLink to="/rules">查看行业权重、公式和历史检验</RouterLink></template
+          >
+          <h3>日样本 PE · {{ o.days }} 个正值样本</h3>
+          <template v-if="o.pe != null && o.pe > 0 && o.p20 != null && o.rank != null"
+            ><small>{{ o.pes[0][0] }} 至 {{ o.peDate }}，曲线为抽样展示</small>
+            <Chart
+              :data="o.pes.filter((x) => x[1] != null && x[1] > 0).map((x) => [x[0], x[1]!])"
+              :digits="1"
+            />
+            <div class="stats">
+              <div v-for="(v, i) in [o.p20, o.p50, o.p80]" :key="i">
+                <small>{{ [20, 50, 80][i] }}% 分位</small><b>{{ fmt(v) }}</b>
+              </div>
             </div>
-            <div v-if="o.rating.history || o.rating.fundamental" class="scroll">
+            <div class="note">
+              假设盈利不变，PE 回落到历史 20% 分位对应约 {{ fmt((o.close * o.p20) / o.pe) }}
+              {{ isIndex(o) ? '点' : '元' }}。若价格不变、盈利下降 20%，PE 将升至
+              {{ fmt(o.pe / 0.8) }} 倍。以下情景假设每股盈利和分红不变，仅作换算。
+            </div>
+            <div class="scroll">
               <table>
                 <thead>
                   <tr>
-                    <th>方法</th>
-                    <th>分数</th>
-                    <th>低情景</th>
-                    <th>基准价</th>
-                    <th>高情景</th>
+                    <th>价格变化</th>
+                    <th>价格 / 点位</th>
+                    <th>PE</th>
+                    <th>股息率</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr
-                    v-for="item in [
-                      { title: '历史 PE', v: o.rating.history?.prices, s: o.rating.history?.score },
-                      {
-                        title: o.rating.fundamental?.method === 'bankPB' ? '银行 PB' : '两阶段盈利',
-                        v: o.rating.fundamental?.prices,
-                        s: o.rating.fundamental?.score,
-                      },
-                      { title: '合成估值', v: o.rating.reference, s: o.points },
-                    ].filter((x) => x.v)"
-                    :key="item.title"
-                  >
-                    <td>{{ item.title }}</td>
-                    <td>{{ fmt(item.s, 1) }}</td>
-                    <td>{{ fmt(item.v?.low) }}</td>
-                    <td>
-                      <b>{{ fmt(item.v?.base) }}</b>
-                    </td>
-                    <td>{{ fmt(item.v?.high) }}</td>
+                  <tr v-for="n in [-20, -10, 0, 10, 20]" :key="n">
+                    <td>{{ n }}%</td>
+                    <td>{{ fmt(o.close * (1 + n / 100)) }}</td>
+                    <td>{{ fmt(o.pe * (1 + n / 100)) }}</td>
+                    <td>{{ o.dy == null ? '—' : percent(o.dy / (1 + n / 100)) }}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <small v-if="o.rating.history"
-              >历史 PE 按月取样，{{ o.rating.history.start }} 至
-              {{ o.rating.history.end }}。情景价格单位为元。</small
-            >
-            <p v-for="text in o.rating.reasons" :key="text">{{ text }}</p>
-            <small v-if="o.rating.fundamental"
-              >最新报告 {{ o.rating.fundamental.latest }}，公告于
-              {{ o.rating.fundamental.disclosed }}。模型 ROE {{ o.rating.fundamental.roePct }}%，增长率
-              {{ o.rating.fundamental.growthPct }}%，稳态增速
-              {{ o.rating.fundamental.terminalGrowthPct }}%。</small
-            >
-            <small v-for="text in o.rating.warnings" :key="text" class="note warn">{{ text }}</small>
-            <RouterLink to="/rules">查看算法、假设与限制</RouterLink>
-          </section>
-          <h3>日样本 PE · {{ o.days }} 个正值样本</h3>
-          <small>{{ o.pes[0][0] }} 至 {{ o.peDate }}，曲线为抽样展示</small>
-          <Chart
-            :data="o.pes.filter((x) => x[1] != null && x[1] > 0).map((x) => [x[0], x[1]!])"
-            :digits="1"
-          />
-          <div class="stats">
-            <div v-for="(v, i) in [o.p20, o.p50, o.p80]" :key="i">
-              <small>{{ [20, 50, 80][i] }}% 分位</small><b>{{ fmt(v) }}</b>
-            </div>
-          </div>
-          <div class="note">
-            假设盈利不变，PE 回落到历史 20% 分位对应约 {{ fmt((o.close * o.p20) / o.pe) }}
-            {{ isIndex(o) ? '点' : '元' }}。若价格不变、盈利下降 20%，PE 将升至
-            {{ fmt(o.pe / 0.8) }} 倍。以下情景假设每股盈利和分红不变，仅作换算。
-          </div>
-          <div class="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>价格变化</th>
-                  <th>价格 / 点位</th>
-                  <th>PE</th>
-                  <th>股息率</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="n in [-20, -10, 0, 10, 20]" :key="n">
-                  <td>{{ n }}%</td>
-                  <td>{{ fmt(o.close * (1 + n / 100)) }}</td>
-                  <td>{{ fmt(o.pe * (1 + n / 100)) }}</td>
-                  <td>{{ fmt(o.dy / (1 + n / 100)) }}%</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          </template>
+          <p v-else class="note">
+            当前市盈率缺失、非正或正值样本不足 120 天，暂不展示 PE
+            分位和价格试算。行业评分会单独检查其他指标。
+          </p>
         </template>
         <template v-if="tab === '多策略'">
           <template v-if="o"
@@ -236,10 +226,11 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
               动量 · RSI 为 {{ fmt(o.tech.rsi, 1) }}，{{ o.tech.zone }}。MACD 为
               {{ o.tech.macd }}，只在交叉当天标示金叉或死叉。
             </p>
-            <p>
-              估值 · 在 {{ o.days }} 个正市盈率样本中，{{ fmt(o.rank, 1) }}% 的交易日 PE
-              不高于本次估值。股息率为 {{ fmt(o.dy) }}%。
+            <p v-if="o.rank != null">
+              估值 · 在 {{ o.days }} 个正市盈率样本中，{{ percent(o.rank, 1) }} 的交易日 PE
+              不高于本次估值。股息率为 {{ percent(o.dy) }}。
             </p>
+            <p v-else>估值 · {{ o.status }}。PE 分位暂不可用，详见「估值」。</p>
             <p>风险 · 近 240 日最大回撤 {{ fmt(o.dd) }}%，历史年化波动率 {{ fmt(o.vol) }}%。</p>
             <RouterLink to="/rules">查看原始方法和计算口径</RouterLink></template
           >

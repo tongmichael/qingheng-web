@@ -290,8 +290,7 @@ header .row {
   align-items: center;
   gap: 7px;
 }
-.sync i,
-.count i {
+.sync i {
   display: block;
   width: 8px;
   height: 8px;
@@ -323,7 +322,6 @@ header .row {
   min-width: 0;
   box-shadow: 0 2px 5px #25484903;
 }
-.overview,
 .tradegrid,
 .choices,
 .fields,
@@ -467,48 +465,6 @@ header .row {
   right: 8px;
   left: auto;
 }
-.summary {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.distribution {
-  height: 10px;
-  display: flex;
-  border-radius: 8px;
-  overflow: hidden;
-  margin: 12px 0;
-}
-.distribution i {
-  background: #bac9d0;
-}
-.count.plain {
-  flex: 1;
-  width: 100%;
-  justify-content: start;
-  gap: 12px;
-  font-size: 0.94rem;
-  padding: 2px 6px;
-}
-.count i {
-  background: #bac9d0;
-  border-radius: 3px;
-  width: 10px;
-  height: 10px;
-}
-.count strong {
-  margin-left: auto;
-  font-size: 1.08rem;
-}
-.count.chosen {
-  color: var(--green);
-  background: #f4faf8;
-}
-.tip {
-  border-top: 1px solid var(--line);
-  padding-top: 13px;
-  margin-top: 8px;
-}
 .tag {
   display: inline-flex;
   background: #edf2f5;
@@ -580,11 +536,6 @@ i.warn {
 .heading h2 svg {
   color: var(--green);
 }
-.heading h2 small {
-  background: #edf3f4;
-  border-radius: 6px;
-  padding: 0 7px;
-}
 .search {
   display: flex;
   flex-direction: row;
@@ -636,17 +587,7 @@ th:first-child,
 td:first-child {
   text-align: left;
 }
-.research th:first-child,
-.research td:first-child {
-  padding-left: 24px;
-}
-.research th:last-child,
-.research td:last-child {
-  padding-right: 25px;
-}
-.research tr {
-  cursor: pointer;
-}
+
 tbody tr:hover {
   background: #f8fbfb;
 }
@@ -783,13 +724,9 @@ footer {
     padding: 21px;
     gap: 17px;
   }
-  .overview,
   .tradegrid,
   .choices {
     gap: 15px;
-  }
-  .overview {
-    grid-template-columns: minmax(0, 1fr) 280px;
   }
   .tabs button {
     padding-inline: 9px;
@@ -862,7 +799,6 @@ footer {
     padding: 13px 12px 100px;
     gap: 14px;
   }
-  .overview,
   .tradegrid,
   .choices {
     grid-template-columns: 1fr;
@@ -896,26 +832,6 @@ footer {
   }
   .seg button {
     padding-inline: 9px;
-  }
-  .summary {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .summary > *:not(button) {
-    grid-column: 1/-1;
-  }
-  .summary .tip,
-  .summary > small {
-    display: none;
-  }
-  .summary .distribution {
-    margin: 5px 0;
-  }
-  .summary .count {
-    font-size: 0.86rem;
-  }
-  .summary .count strong {
-    font-size: 1rem;
   }
   .price,
   .plain.price {
@@ -952,22 +868,6 @@ footer {
   .choice .tag {
     grid-area: 1/2;
     justify-self: end;
-  }
-  .research td:first-child,
-  .research th:first-child {
-    position: sticky;
-    left: 0;
-    background: #fff;
-    padding-left: 13px;
-    box-shadow: 1px 0 0 #eef2f3;
-    z-index: 1;
-  }
-  .research th:first-child {
-    background: #f6f9fa;
-  }
-  .research td,
-  .research th {
-    padding-inline: 9px;
   }
   .filters select {
     padding-left: 8px;

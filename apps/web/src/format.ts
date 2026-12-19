@@ -3,6 +3,7 @@ export function fmt(x: number | null | undefined, d = 2) {
     ? '—'
     : x.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d })
 }
+export const percent = (x: number | null, d = 2) => (x == null ? '—' : fmt(x, d) + '%')
 export function pct(x: number | null | undefined, d = 2) {
   return x == null ? '—' : (x > 0 ? '+' : '') + fmt(x, d) + '%'
 }
@@ -10,12 +11,13 @@ export const cash = (x: number, d = 2) => '¥' + fmt(x, d)
 export const tone = (n?: number | null) => (!n ? '' : n > 0 ? 'up' : 'down')
 export const badge = (s: string) =>
   ({
-    显著低估: 'good',
-    偏低: 'near',
-    合理: 'observe',
-    偏高: 'warn',
-    严重高估: 'hot',
-    估值分歧: 'split',
+    估值过低: 'good',
+    估值偏低: 'near',
+    估值合理: 'observe',
+    估值偏高: 'warn',
+    估值过高: 'hot',
+    倍数分歧: 'split',
+    盈利待核: 'wait',
     无法评估: 'wait',
     暂不适用: 'neutral',
   })[s] ?? ''

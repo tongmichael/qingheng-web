@@ -5,7 +5,8 @@ import { createAccount, processOrder } from '../packages/core/trading'
 import { yearChange, evaluate, risk, completedDay } from '../packages/core/research'
 import { type ReturnRow, type Asset } from '../packages/core/types'
 import { seed, snapshot, archiveDate, archiveBook } from '../packages/market'
-import { distribution, stockRE } from '../packages/market/providers/sources'
+import { distribution, stockRE, valuationRows } from '../packages/market/providers/sources'
+import { reviewTechnology, validDate } from '../packages/market/technology'
 import raw from '../packages/market/data/history.json'
 const data = raw as ReturnRow[]
 
@@ -40,7 +41,7 @@ test('价格时间序列和历史样本完整', () => {
     assert.equal(o.date, o.series.at(-1)![0])
     assert.equal(o.close, o.series.at(-1)![1])
     assert(v.dd <= 0 && v.vol >= 0)
-    assert.equal(v.status, v.rating.tag)
+    assert.equal(v.status, o.etf ? '暂不适用' : (v.labels.price ?? '无法评估'))
     assert.equal(v.points, v.rating.score)
     assert(v.points === null || (v.points >= 0 && v.points <= 100))
     if (o.etf) assert(seed.funds.some((f) => f.code === o.etf))
@@ -63,23 +64,116 @@ test('上证指数决定公共日期，盘中取前收，回退行情不冒充�
     }
   }
 })
-test('固定收盘样本核对全站合成评级、分歧与行业排除', () => {
-  const data = seed.rows.map((o) => evaluate(o, archiveDate))
-  assert.equal(data.filter((o) => o.points !== null).length, 3)
-  assert.equal(data.filter((o) => o.status === '估值分歧').length, 5)
-  const cmb = data.find((o) => o.code === '600036')!
-  assert.equal(cmb.points, 71.7)
-  assert.equal(cmb.status, '偏低')
-  const bank = data.find((o) => o.code === '601398')!
-  assert(bank.rating.history && bank.rating.fundamental)
-  assert.equal(bank.points, null)
-  assert(data.filter((o) => o.etf).every((o) => o.status === '暂不适用' && o.points === null))
+test('收盘档案按行业计分，保留分歧、银行修正和指数边界', () => {
+  const a = seed.rows.map((o) => evaluate(o, archiveDate, archiveBook.get(o.code)))
+  assert.equal(a.filter((o) => o.points !== null).length, 10)
+  const bank = a.find((o) => o.code === '600036')!
+  assert.equal(bank.points, 46.3)
+  assert.equal(bank.rating.reference, 41.22)
+  assert.equal(bank.rating.bank?.adjustmentPct, -0.37)
+  assert.equal(bank.status, '估值合理')
+  assert.deepEqual(
+    bank.rating.parts.map((p) => p.weight),
+    [30, 70],
+  )
+  const hardware = a.find((o) => o.code === '002384')!
+  assert.equal(hardware.status, '估值偏高')
+  assert.equal(hardware.labels.condition, '倍数分歧')
+  assert(a.filter((o) => o.etf).every((o) => o.status === '暂不适用' && o.points === null))
 })
-test('估值不计入缺失或负值，样本不足时中止', () => {
+test('月末取最后一笔，现金流和收入列不能颠倒，盘中不能替换前一日收盘', () => {
+  const bank = seed.rows.find((o) => o.code === '600036')!
+  const rows = [
+    ...Array.from({ length: 36 }, (_, i) =>
+      new Date(Date.UTC(2023, 11 + i, 22)).toISOString().slice(0, 10),
+    ),
+    '2026-11-30',
+    '2026-12-18',
+    '2026-12-21',
+  ]
+  const input = valuationRows(
+    bank.code,
+    bank.sector!,
+    bank.name,
+    rows.map((d, i) => ({
+      TRADE_DATE: d,
+      PE_TTM: 7,
+      PB_MRQ: 1,
+      PCF_OCF_TTM: i + 2,
+      PS_TTM: i + 4,
+      CLOSE_PRICE: bank.close,
+    })),
+  )
+  assert.deepEqual(input[0].history.at(-1), ['2026-11-30', 7, 1, 38, 40])
+  assert.equal(input[0].history.length, 36)
+  const o = { ...bank, quote: { ...bank.quote!, code: bank.code }, valuationRows: input }
+  const prior = evaluate(o, '2026-12-18')
+  assert.equal(prior.points, 50)
+  assert.equal(prior.rating.status, 'limited')
+  assert.equal(evaluate({ ...o, quoteOnly: true }, '2026-12-18').points, null)
+  assert.equal(evaluate({ ...o, quote: { ...o.quote!, time: '10:30' } }, '2026-12-18').points, null)
+  assert.equal(
+    evaluate(
+      {
+        ...o,
+        quote: { ...o.quote!, date: '2026-12-21', time: '10:30', close: 88 },
+        date: '2026-12-21',
+        close: 88,
+      },
+      '2026-12-18',
+    ).points,
+    50,
+  )
+  assert.equal(evaluate({ ...o, fallback: true }, '2026-12-18').points, null)
+})
+test('亏损且缺股息时，按行业可用权重决定能否展示评分', () => {
+  const bank = seed.rows.find((o) => o.code === '600036')!
+  const rows = Array.from({ length: 37 }, (_, i) => ({
+    TRADE_DATE: new Date(Date.UTC(2023, 11 + i, 18)).toISOString().slice(0, 10),
+    PE_TTM: -4,
+    PB_MRQ: 1,
+    PCF_OCF_TTM: null,
+    PS_TTM: 3,
+    CLOSE_PRICE: bank.close,
+  }))
+  const sample = (sector: string) => {
+    const code = '600588',
+      name = '测试样本'
+    return evaluate(
+      {
+        ...bank,
+        code,
+        name,
+        group: '个股',
+        sector,
+        dy: null,
+        pe: -4,
+        quote: { ...bank.quote!, code, dy: null, pe: -4 },
+        valuationRows: valuationRows(code, sector, name, rows),
+        ...distribution([], -4),
+      },
+      '2026-12-18',
+    )
+  }
+  const software = sample('软件开发')
+  assert.equal(software.rank, null)
+  assert.equal(software.status, '估值合理')
+  assert.equal(software.labels.condition, '盈利待核')
+  assert.equal(software.points, 50)
+  assert.deepEqual(
+    software.rating.parts.map((p) => p.weight),
+    [20, 80],
+  )
+  const telecom = sample('通信设备')
+  assert.equal(telecom.points, null)
+  assert(telecom.rating.notes.some((n) => n.includes('65%')))
+})
+test('日 PE 不计入缺失或负值，样本不足时隐藏分位', () => {
   const a: Asset['pes'] = Array.from({ length: 120 }, (_, i) => ['day', i + 1])
   assert.equal(distribution([...a, ['x', null], ['y', -1]], 60).rank, 50)
-  assert.throws(() => distribution(a.slice(1), 2))
-  assert.throws(() => distribution(a, 0))
+  assert.equal(distribution(a.slice(1), 2).rank, null)
+  assert.equal(distribution(a, 0).rank, null)
+  assert.equal(distribution(a, null).p20, null)
   assert.equal(risk([10, 20, 10, 14]).dd, -50)
   assert(!stockRE.test('123456&url=x'))
 })
@@ -134,4 +228,27 @@ test('ETF 卖出不计股票模拟税费', () => {
   const p = { ...s, fund: true }
   const x = processOrder(createAccount(), p, 'buy', 100, 15)
   assert.equal(processOrder(x, p, 'sell', 100, 15).cash, 99990)
+})
+
+test('科技股财报必须与估值同股、同日、同价格和同市销率', () => {
+  const s = archiveBook.get('002384')!.source!
+  assert.equal(validDate('2026-02-30'), false)
+  const x = {
+    code: s.code,
+    date: s.date,
+    close: s.close,
+    ps: s.current[4],
+    marketCap: 1e10,
+    reports: { code: s.code, balance: [], income: [], cash: [] },
+  }
+  assert.equal(reviewTechnology(s, s.date, x)?.available, false)
+  for (const changed of [
+    { code: '600036' },
+    { date: '2026-12-17' },
+    { close: s.close + 1 },
+    { ps: null },
+    { reports: { ...x.reports, code: '000001' } },
+  ]) {
+    assert.throws(() => reviewTechnology(s, s.date, { ...x, ...changed }), /不一致/)
+  }
 })

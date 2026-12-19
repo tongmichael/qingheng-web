@@ -197,7 +197,8 @@ function download() {
         >
       </div>
       <small v-if="signal && !price?.fund"
-        >统一研究信号 · {{ signal.name }} · {{ signal.status }} · {{ signal.rating.asOf }}</small
+        >统一研究信号 · {{ signal.name }} · {{ signal.status }} · 数据核验
+        {{ signal.labels.condition }} · {{ signal.rating.asOf }}</small
       >
       <small v-else>ETF 供模拟练习，个股估值模型不适用。</small
       ><label

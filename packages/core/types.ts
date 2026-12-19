@@ -1,3 +1,4 @@
+import type { IndustrySnapshot } from './industry-value'
 export type Point = [string, number]
 export type Price = {
   code: string
@@ -33,6 +34,7 @@ export interface Report {
   margin: number | null
 }
 export interface Asset extends Price {
+  valuationRows?: IndustrySnapshot[]
   ytd?: number | null
   quoteOnly?: boolean
   group: string
@@ -40,13 +42,13 @@ export interface Asset extends Price {
   etf?: string
   series: Point[]
   pes: [string, number | null][]
-  pe: number
-  pb: number
-  dy: number
-  rank: number
-  p20: number
-  p50: number
-  p80: number
+  pe: number | null
+  pb: number | null
+  dy: number | null
+  rank: number | null
+  p20: number | null
+  p50: number | null
+  p80: number | null
   days: number
   peDate: string
   ref: string

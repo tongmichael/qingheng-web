@@ -17,13 +17,14 @@
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "preview:static": "vite preview --config apps/web/vite.config.ts --mode static --host 127.0.0.1 --port 18932",
-    "format": "prettier --write \"apps/**/*.{ts,vue,css,html}\" \"packages/**/*.ts\" \"tests/*.ts\" \"scripts/*.ts\" playwright.config.ts package.json",
+    "format": "prettier --write \"apps/**/*.{ts,vue,css}\" \"apps/web/index.html\" \"packages/**/*.ts\" \"tests/*.ts\" \"scripts/*.ts\" playwright.config.ts package.json",
     "build:static": "vue-tsc --noEmit -p apps/web/tsconfig.json && vite build --mode static --config apps/web/vite.config.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",
     "@nestjs/core": "^11.1.0",
     "@nestjs/platform-express": "^11.1.0",
+    "element-plus": "^2.14.10",
     "express": "^5.1.0",
     "lucide-vue-next": "^0.577.0",
     "pinia": "^3.0.3",

@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青衡 · A 股估值研究</title><style>
+:root{--ink:#172f39;--sub:#58707c;--line:#dde6e7;--teal:#00776a;--amber:#a85827;--soft:#e3f3ee}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f7;color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3.2vw,36px);letter-spacing:-.04em}h2{font-size:19px;letter-spacing:-.02em}h3{font-size:16px}
+header{background:white;border-bottom:1px solid var(--line)}main,.nav{max-width:1160px;margin:auto;padding:0 26px}.nav,.row,.brand,nav,.tabs{display:flex;align-items:center;gap:12px}.row,.nav{justify-content:space-between;flex-wrap:wrap}.nav{height:66px}
+.brand{font-weight:700;font-size:20px}.brand svg{width:34px}.brand span{font-size:14px;color:var(--sub);font-weight:500;border-left:1px solid var(--line);padding-left:14px}
+a{color:var(--teal);text-decoration:none}nav{gap:24px}nav a{font-size:14px;font-weight:600;color:var(--ink)}a:hover{text-decoration:underline}
+.hero{margin:32px 0 23px}small,.sub,footer{color:var(--sub);font-size:13px}.eyebrow{color:var(--teal);font-size:12px;font-weight:650;letter-spacing:.06em}.hero p{margin-top:6px;color:var(--sub)}.tabs{background:#e3ebeb;border-radius:9px;padding:4px;gap:2px}
+button,select{font:inherit;font-size:14px;color:var(--ink);padding:7px 15px;border-radius:7px;border:none}select{background:#fff;border:1px solid #cddadd}button{cursor:pointer;background:none;white-space:nowrap}button[aria-pressed=true]{background:white;color:var(--teal);font-weight:600;box-shadow:0 1px 3px #10253017}
+section{margin-bottom:18px;scroll-margin-top:16px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:23px 25px}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0;gap:12px}.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:16px 20px}.stat strong{display:block;font-size:29px;line-height:1.4;letter-spacing:-.025em}.stat small{display:block}.green{color:var(--teal)}.red{color:var(--amber)}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}.grid>*{min-width:0}.bars{margin:22px 0 17px}.barrow{display:grid;align-items:center;gap:10px;grid-template-columns:66px 1fr 72px;margin:15px 0;font-size:14px}.barrow b{text-align:right}.track{background:#f1f5f5;height:19px;position:relative;border-radius:4px}.track i{position:absolute;height:100%;border-radius:3px;background:#65979a}.track em{position:absolute;top:-5px;bottom:-5px;border-left:1px solid #9ab0b2}
+.callout{background:#ecf6f3;padding:14px 16px;border-radius:8px;margin-top:14px;color:#1a574d;font-size:14px}.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.line b{white-space:nowrap}.scroll{overflow:auto;margin-top:13px}table{white-space:nowrap;width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:10px 12px;border-bottom:1px solid #edf1f1}td:first-child,th:first-child{text-align:left}th{color:var(--sub);background:#f4f8f8;font-weight:550}tr:last-child td{border:0}.data{margin-top:13px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0}.chip{background:var(--soft);color:#0a675b;padding:5px 12px;border-radius:7px;font-weight:600;font-size:14px}.controls{margin:10px 0 17px}.range{display:flex;align-items:center;gap:8px;flex-wrap:wrap}input{accent-color:var(--teal);width:175px}.space{margin:22px 0 6px}details{padding:15px 0;border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:600}details p{margin:8px 0;color:var(--sub)}footer{padding:6px 0 35px}
+@media(max-width:790px){main,.nav{padding:0 14px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr);gap:9px}.stat{padding:12px}.stat strong{font-size:24px}.card{padding:16px}.hero{margin:22px 0}.tabs{width:100%;justify-content:space-between}.tabs button{padding:7px 9px;flex:1}.nav{height:auto;padding-block:14px}.brand span{display:none}nav{gap:13px}nav a{font-size:13px}.range{margin-top:8px}td,th{padding:8px}.sub{font-size:12px}.controls select{width:100%}.grid{gap:12px}.barrow{gap:6px}}
+</style></head><body><header><div class="nav"><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#00776a"/><path d="M8 24L15 15L21 21L28 10M8 28H28" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>青衡<span>估值研究</span></div>
+<nav><a href="#returns">分组回测</a><a href="#industries">行业规则</a><a href="#banks">银行估值</a></nav></div></header>
+<main><div class="hero"><div class="eyebrow">A 股研究　/　历史数据截至 2026-12-18</div><h1>估值分越高，后续收益越好吗？</h1><p>同一家公司和自己的过去比较，行业决定看哪些指标。用历史收益检查评分能否区分股票表现。</p></div>
+<div id="returns" class="row controls"><select aria-label="切换样本" id="set"><option value="0">主样本 · 540 只</option><option value="1">独立股票复核 · 231 只</option><option value="2">银行 · 37 家</option><option value="3">新增银行 · 5 家</option></select>
+<div class="tabs" id="periods" aria-label="持有交易日数"></div></div>
+<div id="stats" class="stats" aria-live="polite"></div>
+<section class="grid"><div class="card"><h2>五组平均收益</h2><div id="window" class="sub"></div><div id="bars" class="bars"></div><div id="story" class="callout"></div></div>
+<div class="card"><h2>怎样读这些数字</h2><div id="measures" class="data"></div><p id="read" class="sub data"></p></div></section>
+<section class="card" id="tags"><h2>旧版分组下，个股表现相差多大？</h2><p class="sub">此处保留 0.2 版原始分组，分歧和盈利待核当时单独成组。现行五档标签另见主站策略说明。按每条有后续收益的股票月记录等权统计。平均数容易受少数大涨个股影响，可同时查看中位数。</p><div class="scroll" id="tagtable"></div></section>
+<section class="card" id="industries"><div class="row"><h2>32 套行业规则</h2><select aria-label="行业" id="sector"></select></div>
+<div id="rule"></div><div class="sub">行业表固定使用 540 只主样本，随上方持有期切换。一个月可评分样本不足 5 只时不分组。</div><div class="scroll" id="sectors"></div></section>
+<section class="card" id="banks"><div class="row"><h2>银行为何出现估值分歧？</h2><label class="range">假设要求回报率 <input type="range" id="cost" min="8" max="16" step=".25" value="10"><b id="percent"></b></label></div>
+<p class="sub data">六家银行的 2026-12-18 快照。旧模型用两年平均 ROE 和 2.5% 永续增长估算市净率。拖动滑杆只改变旧公式的情景，不改公共分。</p>
+<div class="scroll" id="banktable"></div><div id="bankstory" class="callout"></div>
+<h3 class="space" id="bh"></h3><div class="scroll" id="comparison"></div><p class="sub data">表中为高分组减低分组的平均收益差，单位为百分点。盈利支撑分是在看到银行初次结果后设计的探索项。新银行每组仅一家，不能据此定义买入信号。</p></section>
+<section class="card"><h2>方法与局限</h2><details open class="data"><summary>50 分意味着什么？</summary><p>每项倍数除以本股前 36 个完整月的中位数，按行业权重取几何平均，并对银行作资产质量修正。相对倍数为 1 时得 50 分，越低则分越高。同分只意味着相似的相对价格位置。它不代表预期收益、上涨概率或内在价值。</p></details>
+<details><summary>回测怎样避免提前交易？</summary><p>月末收盘后计算，下一交易日收盘进入。用日涨跌幅连乘近似复权回报，买卖各扣 0.15%，持有期单位是交易日。银行风险指标要求公告日和更新日均早于信号日。分组每月重新排序，各月等权。比较对象为同月可评分样本。高减低只是排序差值，未模拟做空。</p></details>
+<details><summary>样本从哪里来？</summary><p>采用东方财富历史估值、财报与银行指标。以 2020 年底截面分行业抽样，另外 231 只与主样本不重叠。新增银行来自 2022 年底截面。可能存在历史分类回填、数据修订和幸存者偏差。未精确还原停牌、涨跌停、税费或清算。持有期相互重叠，近似统计区间不能保证未来表现。</p></details></section>
+<footer>青衡　·　行业相对估值 0.2.0　·　离线研究快照　·　仅供研究，非实时行情。 <a href="https://data.eastmoney.com/gzfx/">东方财富估值数据 ↗</a></footer></main>
+<script>
+const D=/*EMBED*/;
+const $=id=>document.getElementById(id),fmt=(x,n=2)=>x==null?'—':x.toFixed(n),pct=x=>fmt(x)+'%',signed=x=>(x>0?'+':'')+fmt(x),line=(a,b)=>'<div class="line"><span>'+a+'</span><b>'+b+'</b></div>',stat=(a,b,c)=>'<div class="stat"><small>'+a+'</small><strong>'+b+'</strong><small>'+c+'</small></div>'
+const table=(hh,rr)=>'<table><thead><tr>'+hh.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rr.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+const H=[21,63,126,252,504],labels=['最低分','第二组','中间组','第四组','最高分']
+let h=252
+$('sector').innerHTML=D[0].industry.map((s,i)=>'<option value="'+i+'">'+s.name+'</option>').join('')
+function render(){
+ const g=+$('set').value,d=D[[0,1,0,2][g]],z=d.metrics[h][g===2?'bank':'all']
+ $('periods').innerHTML=H.map(t=>'<button data-h="'+t+'" aria-pressed="'+(t===h)+'">'+t+' 日</button>').join('')
+ $('stats').innerHTML=stat('最高组 − 最低组',signed(z.diff),'百分点 · '+h+' 个交易日')+stat('高分组胜出月份',fmt(z.positive,1)+'%','最高组收益超过最低组')+stat('平均秩相关',fmt(z.ic,3),'越接近 1，排序越一致')+stat('有效股票月',z.n.toLocaleString('zh-CN'),z.months+' 个信号月，含重复股票')
+ $('window').textContent=z.from+' 至 '+z.to+' 发出信号 · 每月等权 · 扣双边成本'
+ const a=Math.min(...z.q,0),b=Math.max(...z.q,0),width=b-a||1,zero=-a/width*100
+ $('bars').innerHTML=z.q.map((v,i)=>'<div class="barrow"><span>'+labels[i]+'</span><div class="track"><em style="left:'+zero+'%"></em><i style="left:'+Math.min(zero,(v-a)/width*100)+'%;width:'+Math.abs(v)/width*100+'%;background:'+(v<0?'#c67c4c':i===4?'#00776a':'#86b8ae')+'"></i></div><b>'+pct(v)+'</b></div>').join('')
+ $('story').textContent='表现最好的是'+labels[z.q.indexOf(b>0?b:Math.max(...z.q))]+'，平均收益 '+pct(Math.max(...z.q))+'。最高组相对同期样本平均值'+(z.edge>=0?'领先 ':'落后 ')+fmt(Math.abs(z.edge))+' 个百分点。'
+ $('measures').innerHTML=line('可评分样本平均收益',pct(z.mid))+line('最高组个股正收益占比',pct(z.topWin))+line('最高组跑赢样本均值占比',pct(z.topBeat))+line('差值区间 · 近似 95%',fmt(z.spreadCI[0],1)+' 至 '+fmt(z.spreadCI[1],1))
+ $('read').textContent=(g===3?'此组每档仅一家银行。':'')+'收益差区间单位为百分点。'+(z.spreadCI[0]<=0&&z.spreadCI[1]>=0?'区间包含零，方向仍不确定。':'持有期重叠，区间仅作参考。')+' 月份胜率和单股胜率是两种不同统计。'
+ $('tags').hidden=g===2||g===3
+ $('tagtable').innerHTML=table(['旧版分组','股票月','均值','中位数','正收益占比','跑赢均值占比'],['显著偏低','相对偏低','接近历史中枢','相对偏高','严重偏高','倍数分歧','盈利待核'].map(t=>d.tags[h].find(x=>x.tag===t)).filter(Boolean).map(r=>[r.tag,r.n,pct(r.mean),pct(r.median),pct(r.positive),pct(r.beat)]))
+ const s=D[0].industry[+$('sector').value],t=s.tests[H.indexOf(h)]
+ $('rule').innerHTML='<div class="chips">'+s.weights.map((w,i)=>w?'<span class="chip">'+['市盈率','市净率','市销率','市现率'][i]+' '+w+'%</span>':'').join('')+'</div><p>'+s.why+'。</p><p class="sub">涵盖 '+s.sub.split(' ').join('、')+'</p>'
+ $('sectors').innerHTML=table(['行业','股票数','有效股票月','平均秩相关','高减低（百分点）','胜出月份'],[[s.name,s.count,t?t[0]:'—',t?fmt(t[1],3):'—',t?signed(t[2]):'—',t?pct(t[3]):'—']])
+ $('bh').textContent='只看相对价格，还是加入盈利能力？ · '+h+' 日'
+ $('comparison').innerHTML=table(['样本','相对估值分','盈利支撑分','支撑分近似 95% 区间'],[['37 家银行',D[0],'bank','supportBank'],['37 家 · 2024 年起',D[0],'bankLate','supportBankLate'],['新增 5 家银行',D[2],'bank','supportBank']].map(([title,d,a,b])=>[title,signed(d.metrics[h][a].diff),signed(d.metrics[h][b].diff),d.metrics[h][b].spreadCI.map(v=>fmt(v)).join(' 至 ')]))
+}
+function bank(){const r=+$('cost').value;$('percent').textContent=pct(r)
+ let n=0
+ $('banktable').innerHTML=table(['银行','两年 ROE','实际 PB','旧模型情景 PB','历史 PE 溢价','反推回报率','新版相对分'],D[0].audit.map(a=>{const pb=(a.roe-2.5)/(r-2.5);if(a.pb/pb<=.9&&a.histPremium>=10)n++;return [a.name,pct(a.roe),fmt(a.pb,3),fmt(pb,3),signed(a.histPremium)+'%',pct(a.implied),fmt(a.score,1)]}))
+ $('bankstory').textContent='当前假设下，'+n+' 家银行同时满足历史 PE 溢价至少 10%、相对情景 PB 折价至少 10%。反推回报率仅代表让公式等于实际 PB 的参数，不能当作市场预测。'}
+$('periods').onclick=e=>{if(e.target.dataset.h){h=+e.target.dataset.h;render()}}
+$('cost').oninput=bank;$('set').onchange=render;$('sector').onchange=render;render();bank()
+</script></body></html>

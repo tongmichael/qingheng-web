@@ -1,0 +1,335 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>青衡 · 科技股反向 DCF</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f7;color:#18343e;font:15px/1.65 'Segoe UI','Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1080px;margin:auto;padding:0 22px}header{background:white;border-bottom:1px solid #dfe8e8}header>div,.row,label{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header>div{height:64px}header b{font-size:19px}header b span{background:#00786a;color:white;border-radius:8px;padding:5px 10px;margin-right:12px}h1{font-size:clamp(25px,4vw,34px);margin:26px 0 4px;line-height:1.35}h2{font-size:19px;margin:0 0 6px}p{margin:5px 0 10px}small,.sub,footer{font-size:13px;color:#566d76}a{color:#007467;text-decoration:none}section{margin:18px 0;background:white;border:1px solid #dbe6e7;border-radius:15px;padding:22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:19px}.result{background:#113e42;color:white;padding:21px 24px;border-radius:12px}.result small{color:#bee3db}.result strong{display:block;font-size:36px;color:#a6f2d6;line-height:1.5}.result p{font-size:14px}.result hr{border:0;border-top:1px solid #42706e;margin:14px 0}input{width:100%;accent-color:#00796b;margin:7px 0 15px}label b{color:#00786a}select,button{font:inherit;font-size:14px;padding:7px 11px;border:1px solid #ccdadd;color:inherit;border-radius:7px;background:white;cursor:pointer}.note{background:#e9f6f3;padding:12px 15px;border-radius:9px;color:#165f54;margin:14px 0 0}.scroll{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:14px}th,td{padding:10px;border-bottom:1px solid #e7eeee}th{background:#f4f8f8;font-weight:500}th:first-child,td:first-child{text-align:left}.filters{display:flex;flex-wrap:wrap;gap:8px}.tags{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.tags span{background:#e6f5f1;color:#006956;padding:4px 10px;border-radius:6px}.tags span:nth-child(3){background:#eff3f4;color:#47626e}.tags span:nth-child(n+4){background:#fff0e6;color:#96481f}footer{margin:18px 0 38px}#warn{font-size:13px;color:#d6e8e6}
+@media(max-width:690px){main,header>div{padding:0 13px}section{padding:16px}.grid{grid-template-columns:1fr;gap:12px}.result{padding:17px}header b{font-size:16px}header small{font-size:12px}table{font-size:13px}.filters{gap:5px}select{padding:6px}.tags{font-size:13px}}
+</style></head><body><header><div><b><span>青衡</span>科技股研究</b><small>截至 2026-12-18</small></div></header>
+<main><h1>现价要求营收增长多快？</h1><p class="sub">从市场给出的企业价值倒推未来五年营收年复合增速。改变假设只影响试算，不改全站评级。</p>
+<section><div class="row"><h2>反向 DCF 试算</h2><button id="reset">恢复示例</button></div>
+<div class="grid"><div id="inputs"></div><div class="result" aria-live="polite"><small>未来五年隐含营收年增速</small><strong id="answer"></strong><p id="level"></p><hr><div id="curve"></div><p id="warn"></p></div></div><p class="sub">虚构公司示例。当前税后经营利润率 8%，永续增速 2.5%。企业价值等于股权市值加净负债和少数股东权益。折现率越高、再投资需求越大，支撑同一价格的难度通常越大。</p></section>
+<section><h2>同一套标签，分行业计算</h2><div class="tags"><span>估值过低</span><span>估值偏低</span><span>估值合理</span><span>估值偏高</span><span>估值过高</span></div>
+<p>相对行业模型给出的本股历史中枢，折价或溢价达到 10% 进入偏低或偏高。折价至少 30% 或溢价至少 40% 且多项证据一致，才给极端标签。</p>
+<div class="scroll" id="examples"></div><p class="sub">表内百分比是不同折现率下的五年隐含年增速。最新报表期为 2026 年三季度。三家样例的经营现金流都未覆盖资本开支。估值标签只衡量相对价格，持有和买入还需要单独核查。</p></section>
+<section><div class="row"><h2>反向 DCF 改善了选股吗？</h2><div class="filters"><select id="group" aria-label="样本"><option value="all">全部 240 只</option><option value="primary">主样本 180 只</option><option value="check">复核 60 只</option></select><select id="duration" aria-label="持有期"><option>21</option><option>63</option><option>126</option><option selected>252</option><option>504</option></select>交易日</div></div>
+<p class="sub" id="scope"></p><div id="results" class="scroll"></div><p class="note" id="finding"></p>
+<p class="sub">每月按分数分五组。高减低表示最高组与最低组的平均收益差，单位为百分点。隐含增速与历史增长之差越小，压力分越高。融合试验包含 50% 行业分、25% 压力分和 25% 经营质量分。持有期相互重叠，区间仅供参考。</p>
+<h2 id="tagTitle"></h2><div id="tagHistory" class="scroll"></div><p class="sub">按每条股票月记录等权，包含有行业分但无法反推增长率的股票。正收益占比衡量这类股票在所选期间赚钱的比例。它不能代表买入策略胜率。</p></section>
+<section><h2>亏损科技股能看什么？</h2><p id="loss"></p><p>反向 DCF 可以帮助判断价格要求有多高。模型会在企业价值不随增速单调上升、数据不充分或结果超出搜索区间时停止报数。</p>
+<h2>个人动作如何判断？</h2><p>“可考虑买入”仅限模拟。空仓、偏低或过低、公共分至少 65、证据完整且独立检查通过才有资格。科技股还要通过盈利、现金流和增长压力等检查。已有仓位单独评估是否持有。</p><p>按财报修订日严格筛选后，只有 15 条记录可观察 21 日收益，3 条盈利，平均收益 −3.97%。缺少可观察满 252 日的记录，无法验证这一标签的长期胜率。</p></section>
+<footer>东方财富历史日线与财报 · 2021 年起月末评分，次日收盘进入，双边各扣 0.15%。历史分类和财报存在回填风险。 <a href="../valuation-lab/index.html">行业估值回测 ↗</a></footer></main>
+<script>
+// 青衡 0.3 · 现金流与市值均以元计。所有输入由调用方按证券隔离。
+const technologyVersion = 'qh-tech/0.3.0'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const techProfiles = [
+  { name: '芯片与电子材料', sectors: ['半导体', '电子化学品Ⅱ'], margin: 0.14, turnover: 1.3 },
+  { name: '软件与服务', sectors: ['软件开发', 'IT服务Ⅱ', 'IT服务'], margin: 0.16, turnover: 2.1 },
+  { name: '通信运营', sectors: ['通信服务'], margin: 0.12, turnover: 1.3 },
+  {
+    name: '硬件与自动化',
+    sectors: ['计算机设备', '通信设备', '光学光电子', '元件', '消费电子', '其他电子Ⅱ', '自动化设备'],
+    margin: 0.085,
+    turnover: 2.0,
+  },
+]
+const techProfile = (s        ) => techProfiles.find((p) => p.sectors.includes(s?.trim()))
+const ok = (x         )              => typeof x === 'number' && Number.isFinite(x)
+const pos = (x         )              => ok(x) && x > 0
+const bounded = (x        , a        , b        ) => Math.max(a, Math.min(b, x))
+const valid = (s        ) =>
+  typeof s === 'string' &&
+  /^\d{4}-\d\d-\d\d$/.test(s) &&
+  ok(Date.parse(s)) &&
+  new Date(s).toISOString().slice(0, 10) === s
+const days = (a        , b        ) => (Date.parse(a) - Date.parse(b)) / 86400000
+const pct = (x        ) => Math.round(x * 10000) / 100
+const prior = (d        , n = 1) => String(+d.slice(0, 4) - n) + d.slice(4)
+function visible(rows          , d        ) {
+  const m = new Map                ()
+  for (const r of rows) {
+    if (
+      !Array.isArray(r) ||
+      !valid(r[0]) ||
+      !valid(r[1]) ||
+      !valid(r[2]) ||
+      r[0] > r[1] ||
+      r[0] > r[2] ||
+      r[1] >= d ||
+      r[2] >= d ||
+      !/(03-31|06-30|09-30|12-31)$/.test(r[0])
+    )
+      continue
+    if (!m.has(r[0]) || m.get(r[0]) [2] < r[2]) m.set(r[0], r)
+  }
+  return m
+}
+function ttm(m                     , d        , i        ) {
+  const a = m.get(d)?.[i]
+  if (!ok(a)) return null
+  if (d.endsWith('12-31')) return a
+  const b = m.get(prior(d).slice(0, 4) + '-12-31')?.[i],
+    c = m.get(prior(d))?.[i]
+  return ok(b) && ok(c) ? a + b - c : null
+}
+// 营收增长率为小数。前五年逐步过渡到目标税后经营利润率，新增营收需要增量资本。
+function forwardEV(p          , g        )         {
+  if (
+    ![p.sales, p.startMargin, p.endMargin, p.turnover, p.wacc, p.terminal, g].every(ok) ||
+    p.sales <= 0 ||
+    p.turnover <= 0 ||
+    p.terminal < 0 ||
+    p.wacc <= p.terminal ||
+    g <= -1 ||
+    p.endMargin <= p.terminal / p.turnover
+  )
+    throw new RangeError('现金流假设无效')
+  let sales = p.sales,
+    pv = 0
+  for (let y = 1; y <= 5; y++) {
+    const next = sales * (1 + g)
+    const margin = p.startMargin + ((p.endMargin - p.startMargin) * y) / 5
+    const reinvest = Math.max(0, next - sales) / p.turnover
+    pv += (next * margin - reinvest) / (1 + p.wacc) ** y
+    sales = next
+  }
+  const fcff6 = sales * ((1 + p.terminal) * p.endMargin - p.terminal / p.turnover)
+  return pv + fcff6 / (p.wacc - p.terminal) / (1 + p.wacc) ** 5
+}
+
+
+
+
+function reverseDCF(p          , enterpriseValue        )       {
+  const none = (state               )       => ({ state, growthPct: null })
+  if (!pos(enterpriseValue)) return none('invalid')
+  try {
+    let lo = -0.2,
+      hi = 1
+    const first = forwardEV(p, lo)
+    if (!ok(first)) return none('invalid')
+    let last = first
+    for (let j = 1; j <= 120; j++) {
+      const v = forwardEV(p, -0.2 + j / 100)
+      if (!ok(v)) return none('invalid')
+      if (v <= last) return none('ambiguous')
+      last = v
+    }
+    if (enterpriseValue > last) return none('above')
+    if (enterpriseValue < first) return none('below')
+    for (let j = 0; j < 55; j++) {
+      const mid = (hi + lo) / 2
+      if (forwardEV(p, mid) < enterpriseValue) lo = mid
+      else hi = mid
+    }
+    return { state: 'solved', growthPct: pct((lo + hi) / 2) }
+  } catch {
+    return none('invalid')
+  }
+}
+function technologyStudy(q           , f            , asOf        ) {
+  const skip = (reason        ) => ({
+    available: false         ,
+    version: technologyVersion,
+    code: q.code,
+    asOf,
+    reason,
+  })
+  const spec = techProfile(q.sector)
+  if (!spec) return skip('未覆盖的科技细行业')
+  if (
+    !valid(asOf) ||
+    q.code !== f.code ||
+    q.date !== asOf ||
+    q.fallback ||
+    q.quoteOnly ||
+    q.riskWarning ||
+    !pos(q.marketCap) ||
+    !pos(q.ps)
+  )
+    return skip('请核对收盘日期、证券、市值和滚动市销率')
+  if (![f.balance, f.income, f.cash].every(Array.isArray)) return skip('缺少三张报表')
+  const income = visible(f.income, asOf),
+    cash = visible(f.cash, asOf),
+    balance = visible(f.balance, asOf)
+  const d = [...income.keys()]
+    .filter((k) => cash.has(k) && balance.has(k))
+    .sort()
+    .at(-1)
+  if (!d || days(asOf, d) > 600) return skip('缺少可核验公告及修订日期的三表同期记录')
+  const inc = (i        , n = 0) => ttm(income, prior(d, n), i)
+  const sales = inc(3),
+    older = inc(3, 2),
+    previous = inc(3, 1),
+    cost = inc(4),
+    op = inc(5),
+    finance = inc(6),
+    profit = inc(7),
+    rd = inc(8)
+  const cfo = ttm(cash, d, 3),
+    capex = ttm(cash, d, 4),
+    b = balance.get(d)
+  if (
+    !pos(sales) ||
+    !pos(previous) ||
+    !ok(cost) ||
+    !ok(op) ||
+    !ok(profit) ||
+    !ok(cfo) ||
+    !ok(capex) ||
+    capex < 0 ||
+    !ok(b[3]) ||
+    !pos(b[10])
+  )
+    return skip('缺少有效的收入、利润、现金流、资本开支或净资产')
+  const debt = [4, 5, 6, 7, 8, 11].reduce((a, i) => a + (ok(b[i]) ? b[i] : 0), 0)
+  const netDebt = debt - b[3]
+  const ev = q.marketCap + netDebt + (ok(b[9]) ? b[9] : 0)
+  const start = q.marketCap / q.ps
+  if (!pos(ev) || !pos(start)) return skip('企业价值或滚动收入非正')
+  const gm = 1 - cost / sales,
+    ebit = (op + (ok(finance) ? finance : 0)) / sales
+  const startMargin = bounded(ebit > 0 ? ebit * 0.8 : ebit, -0.15, 0.3)
+  const endMargin = bounded(
+    0.65 * spec.margin + 0.35 * startMargin,
+    spec.margin * 0.65,
+    spec.margin * 1.45,
+  )
+  const turnover = spec.turnover
+  const params = { sales: start, startMargin, endMargin, turnover, wacc: 0.1, terminal: 0.025 }
+  const scenarios = [0.085, 0.1, 0.115].map((wacc) => ({
+    waccPct: pct(wacc),
+    ...reverseDCF({ ...params, wacc }, ev),
+  }))
+  const implied = scenarios[1]
+  const yoy = sales / previous - 1
+  const cagr = pos(older) ? Math.sqrt(sales / older) - 1 : null
+  const anchor = bounded(cagr == null ? yoy : (yoy + cagr) / 2, -0.1, 0.4)
+  const gap =
+    implied.growthPct === null ? null : Math.round((implied.growthPct - pct(anchor)) * 100) / 100
+  const fcf = cfo - capex
+  const pressureScore = gap === null ? null : Math.round(100 * bounded(50 - 1.5 * gap, 0, 100)) / 100
+  const warnings           = []
+  if (days(asOf, d) > 250) warnings.push('可验证报表较旧')
+  if (!ok(finance)) warnings.push('财务费用缺失，按零近似')
+  if (profit <= 0) warnings.push('尚未盈利')
+  if (fcf <= 0) warnings.push('经营现金流未覆盖资本开支')
+  if (gm <= endMargin) warnings.push('假设的税后经营利润率达到或超过已披露毛利率')
+  if (implied.state !== 'solved') warnings.push('基准情景没有可报告的唯一解')
+  const stage =
+    profit <= 0 ? '亏损或投入期' : yoy >= 0.2 ? '收入快速增长' : yoy < 0 ? '收入收缩' : '稳定经营'
+  const confirmed =
+    profit > 0 &&
+    cfo > 0 &&
+    fcf > 0 &&
+    yoy >= 0 &&
+    gm > endMargin &&
+    ok(finance) &&
+    days(asOf, d) <= 250 &&
+    gap !== null &&
+    gap <= 10
+  return {
+    available: true         ,
+    version: technologyVersion,
+    code: q.code,
+    asOf,
+    profile: spec.name,
+    period: d,
+    stage,
+    marketCap: q.marketCap,
+    enterpriseValue: ev,
+    netDebt,
+    params,
+    scenarios,
+    implied,
+    reportedSales: sales,
+    salesYoYPct: pct(yoy),
+    twoYearCagrPct: cagr === null ? null : pct(cagr),
+    benchmarkGrowthPct: pct(anchor),
+    grossMarginPct: pct(gm),
+    rdPct: ok(rd) ? pct(rd / sales) : null,
+    cfo,
+    capex,
+    fcfProxy: fcf,
+    profit,
+    gapPp: gap,
+    pressureScore,
+    confirmed,
+    warnings,
+  }
+}
+
+
+// 研究对照，单列于公共估值标签之外。无可比较的隐含增速时不输出融合分。
+function techComparison(t            , relative               ) {
+  if (
+    !t.available ||
+    t.pressureScore === null ||
+    relative === null ||
+    !ok(relative) ||
+    relative < 0 ||
+    relative > 100
+  )
+    return null
+  const scale = (x        ) => bounded(x, 0, 100)
+  const quality =
+    (scale(50 + 2 * t.salesYoYPct) +
+      scale(50 + (300 * t.fcfProxy) / t.reportedSales) +
+      scale(50 + (250 * t.profit) / t.reportedSales)) /
+    3
+  return {
+    quality: Math.round(quality * 100) / 100,
+    score: Math.round((0.5 * relative + 0.25 * t.pressureScore + 0.25 * quality) * 100) / 100,
+  }
+}
+
+const data={"report":{"primary":{"21":{"tags":[{"tag":"估值过低","n":1092,"stocks":121,"months":65,"mean":2.71203,"median":1.66543,"edge":-0.41165,"positive":54.0293,"beat":40.47619},{"tag":"估值偏低","n":3163,"stocks":178,"months":70,"mean":1.9294,"median":0.3589,"edge":0.12597,"positive":51.02751,"beat":41.98546},{"tag":"估值过高","n":1030,"stocks":117,"months":70,"mean":-0.06758,"median":-3.12827,"edge":-0.05607,"positive":41.06796,"beat":37.96117},{"tag":"估值合理","n":2416,"stocks":178,"months":70,"mean":1.44557,"median":-0.20695,"edge":0.34098,"positive":49.04801,"beat":42.50828},{"tag":"估值偏高","n":3253,"stocks":178,"months":70,"mean":0.90366,"median":-1.41838,"edge":-0.2198,"positive":45.77313,"beat":39.68644}],"base":{"diff":0.1035,"ic":0.04029,"n":8623,"months":70,"topWin":48.71294,"spreadCI":[-1.76879,1.97578]},"reverse":{"diff":0.67369,"ic":0.0194,"n":8623,"months":70,"topWin":50.0785,"spreadCI":[-0.5963,1.94367]},"fusion":{"diff":0.0863,"ic":0.03097,"n":8623,"months":70,"topWin":50.79432,"spreadCI":[-1.71421,1.88681]}},"63":{"tags":[{"tag":"估值过低","n":1070,"stocks":120,"months":63,"mean":5.50725,"median":2.52855,"edge":-1.4254,"positive":54.20561,"beat":38.59813},{"tag":"估值偏低","n":3052,"stocks":178,"months":68,"mean":5.81107,"median":0.99773,"edge":1.32681,"positive":52.32634,"beat":43.90564},{"tag":"估值过高","n":996,"stocks":116,"months":68,"mean":1.87522,"median":-5.29969,"edge":-0.9629,"positive":40.16064,"beat":35.44177},{"tag":"估值合理","n":2338,"stocks":177,"months":68,"mean":4.08043,"median":-0.47935,"edge":0.98675,"positive":49.14457,"beat":41.61677},{"tag":"估值偏高","n":3173,"stocks":178,"months":68,"mean":1.94297,"median":-3.17553,"edge":-1.22037,"positive":42.83013,"beat":36.99968}],"base":{"diff":0.80056,"ic":0.06623,"n":8361,"months":68,"topWin":47.86777,"spreadCI":[-2.20748,3.8086]},"reverse":{"diff":1.85116,"ic":0.02701,"n":8361,"months":68,"topWin":48.10182,"spreadCI":[-0.70457,4.40689]},"fusion":{"diff":1.03034,"ic":0.05793,"n":8361,"months":68,"topWin":48.56443,"spreadCI":[-1.99763,4.0583]}},"126":{"tags":[{"tag":"估值过低","n":1059,"stocks":118,"months":60,"mean":9.04864,"median":2.37533,"edge":-3.03225,"positive":53.72993,"beat":33.42776},{"tag":"估值偏低","n":2940,"stocks":177,"months":65,"mean":12.12696,"median":4.14786,"edge":3.00223,"positive":56.15646,"beat":43.16327},{"tag":"估值过高","n":883,"stocks":111,"months":65,"mean":8.68151,"median":-4.48751,"edge":-0.02697,"positive":43.94111,"beat":34.08834},{"tag":"估值合理","n":2234,"stocks":177,"months":65,"mean":9.19241,"median":2.0778,"edge":0.88936,"positive":53.67055,"beat":40.15219},{"tag":"估值偏高","n":3026,"stocks":178,"months":65,"mean":5.41852,"median":-3.29808,"edge":-2.50443,"positive":45.53866,"beat":35.29412}],"base":{"diff":1.79765,"ic":0.06374,"n":7997,"months":65,"topWin":51.15049,"spreadCI":[-2.01338,5.60869]},"reverse":{"diff":3.23968,"ic":0.02322,"n":7997,"months":65,"topWin":51.76738,"spreadCI":[-1.31119,7.79054]},"fusion":{"diff":2.5578,"ic":0.05424,"n":7997,"months":65,"topWin":51.21887,"spreadCI":[-2.53068,7.64629]}},"252":{"tags":[{"tag":"估值过低","n":1055,"stocks":118,"months":57,"mean":20.50867,"median":8.58221,"edge":-0.65574,"positive":58.67299,"beat":37.1564},{"tag":"估值偏低","n":2849,"stocks":177,"months":59,"mean":25.51113,"median":10.88749,"edge":5.93016,"positive":60.86346,"beat":44.29624},{"tag":"估值过高","n":649,"stocks":100,"months":59,"mean":12.37429,"median":-7.7246,"edge":-8.0774,"positive":42.2188,"beat":26.81048},{"tag":"估值合理","n":2021,"stocks":177,"months":59,"mean":21.12839,"median":5.6593,"edge":1.55611,"positive":56.952,"beat":38.24839},{"tag":"估值偏高","n":2581,"stocks":177,"months":59,"mean":13.59651,"median":-3.34708,"edge":-5.46528,"positive":46.76482,"beat":31.18946}],"base":{"diff":13.23312,"ic":0.12688,"n":7263,"months":59,"topWin":56.96803,"spreadCI":[0.72539,25.74086]},"reverse":{"diff":10.48741,"ic":0.05431,"n":7263,"months":59,"topWin":58.98652,"spreadCI":[2.75779,18.21703]},"fusion":{"diff":11.27265,"ic":0.10875,"n":7263,"months":59,"topWin":57.1575,"spreadCI":[-0.89589,23.44119]}},"504":{"tags":[{"tag":"估值过低","n":1028,"stocks":118,"months":46,"mean":47.03371,"median":24.0572,"edge":2.4422,"positive":70.13619,"beat":40.46693},{"tag":"估值偏低","n":2526,"stocks":176,"months":46,"mean":51.73307,"median":22.90176,"edge":9.26705,"positive":68.40855,"beat":43.11164},{"tag":"估值过高","n":309,"stocks":75,"months":46,"mean":-2.92032,"median":-16.32816,"edge":-33.13233,"positive":30.09709,"beat":14.56311},{"tag":"估值合理","n":1506,"stocks":174,"months":46,"mean":44.6949,"median":14.15966,"edge":0.94211,"positive":61.68659,"beat":34.39575},{"tag":"估值偏高","n":1641,"stocks":164,"months":46,"mean":34.29238,"median":7.42917,"edge":-10.42053,"positive":57.64778,"beat":30.53016}],"base":{"diff":23.72881,"ic":0.17402,"n":5630,"months":46,"topWin":69.80007,"spreadCI":[18.54653,28.91109]},"reverse":{"diff":15.33568,"ic":0.1012,"n":5630,"months":46,"topWin":71.70758,"spreadCI":[4.32164,26.34972]},"fusion":{"diff":14.75502,"ic":0.15248,"n":5630,"months":46,"topWin":69.96075,"spreadCI":[9.52206,19.98799]}}},"check":{"21":{"tags":[{"tag":"估值合理","n":787,"stocks":58,"months":70,"mean":2.24388,"median":-0.0037,"edge":0.93051,"positive":49.93647,"beat":43.3291},{"tag":"估值偏高","n":1184,"stocks":60,"months":70,"mean":0.5636,"median":-1.91134,"edge":-0.65724,"positive":43.75,"beat":37.0777},{"tag":"估值偏低","n":1098,"stocks":60,"months":70,"mean":2.21039,"median":0.83454,"edge":-0.02002,"positive":52.82332,"beat":43.44262},{"tag":"估值过低","n":260,"stocks":33,"months":48,"mean":3.69238,"median":3.06003,"edge":0.51205,"positive":57.30769,"beat":42.69231},{"tag":"估值过高","n":335,"stocks":38,"months":63,"mean":0.77416,"median":-4.0097,"edge":-0.19492,"positive":42.38806,"beat":34.92537}],"base":{"diff":0.5991,"ic":0.06772,"n":2715,"months":70,"topWin":52.15136,"spreadCI":[-1.56807,2.76627]},"reverse":{"diff":-0.08921,"ic":0.00001,"n":2715,"months":70,"topWin":51.06293,"spreadCI":[-1.64169,1.46327]},"fusion":{"diff":-0.20448,"ic":0.04341,"n":2715,"months":70,"topWin":50.06236,"spreadCI":[-2.08656,1.67759]}},"63":{"tags":[{"tag":"估值合理","n":766,"stocks":58,"months":68,"mean":4.70204,"median":0.15586,"edge":1.31902,"positive":50.39164,"beat":43.08094},{"tag":"估值偏高","n":1148,"stocks":60,"months":68,"mean":1.43757,"median":-4.80297,"edge":-2.4167,"positive":39.98258,"beat":32.75261},{"tag":"估值偏低","n":1074,"stocks":60,"months":68,"mean":6.73591,"median":1.95182,"edge":1.48008,"positive":53.25885,"beat":43.48231},{"tag":"估值过低","n":252,"stocks":32,"months":46,"mean":7.5546,"median":5.24556,"edge":1.1318,"positive":59.52381,"beat":44.44444},{"tag":"估值过高","n":325,"stocks":38,"months":61,"mean":3.33868,"median":-5.56343,"edge":-0.34101,"positive":38.76923,"beat":34.46154}],"base":{"diff":0.86591,"ic":0.09507,"n":2637,"months":68,"topWin":52.43172,"spreadCI":[-3.63797,5.36978]},"reverse":{"diff":-2.25529,"ic":-0.01086,"n":2637,"months":68,"topWin":47.22281,"spreadCI":[-7.64426,3.13368]},"fusion":{"diff":-0.95763,"ic":0.05668,"n":2637,"months":68,"topWin":47.65056,"spreadCI":[-5.77095,3.8557]}},"126":{"tags":[{"tag":"估值合理","n":740,"stocks":58,"months":65,"mean":10.48419,"median":2.58634,"edge":1.99089,"positive":53.10811,"beat":43.10811},{"tag":"估值偏高","n":1089,"stocks":60,"months":65,"mean":4.41026,"median":-4.62617,"edge":-4.89034,"positive":43.98531,"beat":32.2314},{"tag":"估值偏低","n":1040,"stocks":60,"months":65,"mean":12.71481,"median":3.99081,"edge":2.79744,"positive":55.38462,"beat":43.26923},{"tag":"估值过低","n":250,"stocks":31,"months":44,"mean":12.61954,"median":8.87325,"edge":1.65533,"positive":63.2,"beat":43.6},{"tag":"估值过高","n":294,"stocks":38,"months":58,"mean":11.18191,"median":-5.9284,"edge":1.79983,"positive":41.4966,"beat":33.33333}],"base":{"diff":0.58324,"ic":0.07138,"n":2531,"months":65,"topWin":57.06349,"spreadCI":[-7.17019,8.33667]},"reverse":{"diff":-6.23888,"ic":-0.02785,"n":2531,"months":65,"topWin":51.24542,"spreadCI":[-18.1182,5.64045]},"fusion":{"diff":-5.01215,"ic":0.01656,"n":2531,"months":65,"topWin":51.71673,"spreadCI":[-16.55757,6.53328]}},"252":{"tags":[{"tag":"估值合理","n":690,"stocks":58,"months":59,"mean":25.74488,"median":8.86803,"edge":7.53146,"positive":57.24638,"beat":43.18841},{"tag":"估值偏高","n":926,"stocks":59,"months":59,"mean":16.83359,"median":-3.54516,"edge":-6.13517,"positive":46.65227,"beat":29.69762},{"tag":"估值偏低","n":1013,"stocks":59,"months":59,"mean":21.7858,"median":7.79416,"edge":2.04051,"positive":57.05824,"beat":40.57256},{"tag":"估值过低","n":250,"stocks":31,"months":44,"mean":24.93991,"median":17.13156,"edge":8.46053,"positive":68,"beat":53.6},{"tag":"估值过高","n":219,"stocks":36,"months":52,"mean":3.93079,"median":-14.00011,"edge":-16.88451,"positive":34.7032,"beat":25.11416}],"base":{"diff":15.05453,"ic":0.11527,"n":2333,"months":59,"topWin":59.8332,"spreadCI":[3.08485,27.02422]},"reverse":{"diff":-2.51171,"ic":-0.02603,"n":2333,"months":59,"topWin":53.06026,"spreadCI":[-15.21584,10.19243]},"fusion":{"diff":4.22784,"ic":0.03399,"n":2333,"months":59,"topWin":56.39965,"spreadCI":[-7.38718,15.84287]}},"504":{"tags":[{"tag":"估值合理","n":553,"stocks":57,"months":46,"mean":40.53682,"median":24.85011,"edge":-4.84942,"positive":70.16275,"beat":44.3038},{"tag":"估值偏高","n":581,"stocks":55,"months":46,"mean":22.17293,"median":3.17005,"edge":-17.42337,"positive":52.83993,"beat":31.3253},{"tag":"估值偏低","n":915,"stocks":59,"months":46,"mean":51.20021,"median":20.50469,"edge":0.6447,"positive":67.10383,"beat":39.56284},{"tag":"估值过低","n":250,"stocks":31,"months":44,"mean":103.60507,"median":21.78042,"edge":63.30955,"positive":71.6,"beat":46.8},{"tag":"估值过高","n":105,"stocks":24,"months":39,"mean":-7.42482,"median":-13.55106,"edge":-34.40549,"positive":27.61905,"beat":11.42857}],"base":{"diff":73.74332,"ic":0.14789,"n":1872,"months":46,"topWin":62.76743,"spreadCI":[1.54642,145.94022]},"reverse":{"diff":42.98705,"ic":0.02814,"n":1872,"months":46,"topWin":62.57333,"spreadCI":[-18.45593,104.43003]},"fusion":{"diff":59.79909,"ic":0.10114,"n":1872,"months":46,"topWin":59.92495,"spreadCI":[-12.43179,132.02996]}}},"all":{"21":{"tags":[{"tag":"估值过低","n":1352,"stocks":154,"months":65,"mean":2.90056,"median":1.8698,"edge":-0.24595,"positive":54.65976,"beat":41.12426},{"tag":"估值偏低","n":4261,"stocks":238,"months":70,"mean":2.00181,"median":0.52306,"edge":0.10165,"positive":51.49026,"beat":42.19667},{"tag":"估值过高","n":1365,"stocks":155,"months":70,"mean":0.139,"median":-3.39584,"edge":-0.09413,"positive":41.39194,"beat":37.28938},{"tag":"估值偏高","n":4437,"stocks":238,"months":70,"mean":0.81291,"median":-1.53211,"edge":-0.32892,"positive":45.23327,"beat":39.12554},{"tag":"估值合理","n":3203,"stocks":236,"months":70,"mean":1.64172,"median":-0.17477,"edge":0.46434,"positive":49.26631,"beat":42.49141}],"base":{"diff":0.0922,"ic":0.04865,"n":11338,"months":70,"topWin":49.3603,"spreadCI":[-1.67542,1.85981]},"reverse":{"diff":0.36847,"ic":0.01392,"n":11338,"months":70,"topWin":50.03221,"spreadCI":[-0.78669,1.52364]},"fusion":{"diff":-0.01015,"ic":0.03451,"n":11338,"months":70,"topWin":50.26048,"spreadCI":[-1.61195,1.59165]}},"63":{"tags":[{"tag":"估值过低","n":1322,"stocks":152,"months":63,"mean":5.89752,"median":3.11249,"edge":-0.96274,"positive":55.21936,"beat":39.86384},{"tag":"估值偏低","n":4126,"stocks":238,"months":68,"mean":6.05181,"median":1.12561,"edge":1.3933,"positive":52.56907,"beat":43.6985},{"tag":"估值过高","n":1321,"stocks":154,"months":68,"mean":2.23527,"median":-5.36149,"edge":-0.81374,"positive":39.81832,"beat":34.7464},{"tag":"估值偏高","n":4321,"stocks":238,"months":68,"mean":1.8087,"median":-3.78558,"edge":-1.53343,"positive":42.07359,"beat":36.01018},{"tag":"估值合理","n":3104,"stocks":235,"months":68,"mean":4.23383,"median":-0.26281,"edge":1.03895,"positive":49.45232,"beat":41.62371}],"base":{"diff":0.65043,"ic":0.07386,"n":10998,"months":68,"topWin":48.43152,"spreadCI":[-2.43973,3.74058]},"reverse":{"diff":0.7661,"ic":0.01623,"n":10998,"months":68,"topWin":48.05345,"spreadCI":[-1.94673,3.47893]},"fusion":{"diff":0.48732,"ic":0.05673,"n":10998,"months":68,"topWin":48.13086,"spreadCI":[-2.52071,3.49534]}},"126":{"tags":[{"tag":"估值过低","n":1309,"stocks":149,"months":60,"mean":9.73063,"median":3.87837,"edge":-2.10986,"positive":55.53858,"beat":35.59969},{"tag":"估值偏低","n":3980,"stocks":237,"months":65,"mean":12.28057,"median":4.1405,"edge":2.99676,"positive":55.95477,"beat":43.0402},{"tag":"估值过高","n":1177,"stocks":149,"months":65,"mean":9.30608,"median":-4.97301,"edge":0.44716,"positive":43.3305,"beat":33.81478},{"tag":"估值偏高","n":4115,"stocks":238,"months":65,"mean":5.15169,"median":-3.63629,"edge":-3.16757,"positive":45.12758,"beat":34.26488},{"tag":"估值合理","n":2974,"stocks":235,"months":65,"mean":9.51383,"median":2.23832,"edge":1.12406,"positive":53.5306,"beat":40.75319}],"base":{"diff":1.23132,"ic":0.06769,"n":10528,"months":65,"topWin":52.25504,"spreadCI":[-2.93217,5.39481]},"reverse":{"diff":1.03877,"ic":0.00945,"n":10528,"months":65,"topWin":52.16181,"spreadCI":[-4.43307,6.51061]},"fusion":{"diff":0.9879,"ic":0.04721,"n":10528,"months":65,"topWin":51.6295,"spreadCI":[-3.63005,5.60585]}},"252":{"tags":[{"tag":"估值过低","n":1305,"stocks":149,"months":57,"mean":21.35756,"median":9.77756,"edge":1.26898,"positive":60.45977,"beat":40.61303},{"tag":"估值偏低","n":3862,"stocks":236,"months":59,"mean":24.53398,"median":9.70695,"edge":4.9306,"positive":59.86535,"beat":43.52667},{"tag":"估值过高","n":868,"stocks":136,"months":59,"mean":10.24396,"median":-10.83718,"edge":-10.33189,"positive":40.32258,"beat":26.03687},{"tag":"估值偏高","n":3507,"stocks":236,"months":59,"mean":14.45124,"median":-3.38961,"edge":-5.6183,"positive":46.7351,"beat":30.68149},{"tag":"估值合理","n":2711,"stocks":235,"months":59,"mean":22.30337,"median":6.21235,"edge":2.94115,"positive":57.02693,"beat":39.24751}],"base":{"diff":13.44698,"ic":0.12519,"n":9596,"months":59,"topWin":57.48927,"spreadCI":[1.48411,25.40984]},"reverse":{"diff":6.5695,"ic":0.03385,"n":9596,"months":59,"topWin":57.11805,"spreadCI":[-2.04636,15.18536]},"fusion":{"diff":9.2813,"ic":0.0924,"n":9596,"months":59,"topWin":56.85006,"spreadCI":[-0.99039,19.55298]}},"504":{"tags":[{"tag":"估值过低","n":1278,"stocks":149,"months":46,"mean":58.1001,"median":23.57147,"edge":14.13562,"positive":70.42254,"beat":41.5493},{"tag":"估值偏低","n":3441,"stocks":235,"months":46,"mean":51.59138,"median":22.1715,"edge":7.21351,"positive":68.06161,"beat":41.64487},{"tag":"估值过高","n":414,"stocks":99,"months":46,"mean":-4.06276,"median":-15.8429,"edge":-33.70824,"positive":29.4686,"beat":14.00966},{"tag":"估值偏高","n":2222,"stocks":219,"months":46,"mean":31.12343,"median":6.38091,"edge":-12.47262,"positive":56.39064,"beat":30.28803},{"tag":"估值合理","n":2059,"stocks":231,"months":46,"mean":43.57813,"median":17.54147,"edge":-0.59137,"positive":63.96309,"beat":36.52258}],"base":{"diff":33.26867,"ic":0.16998,"n":7502,"months":46,"topWin":68.29137,"spreadCI":[16.57902,49.95832]},"reverse":{"diff":23.4448,"ic":0.08279,"n":7502,"months":46,"topWin":70.17489,"spreadCI":[-0.26603,47.15563]},"fusion":{"diff":24.92722,"ic":0.14054,"n":7502,"months":46,"topWin":67.7376,"spreadCI":[7.97441,41.88003]}}}},"examples":[{"code":"688981","name":"中芯国际","sector":"半导体","relative":55.18,"tag":"估值合理","condition":"倍数分歧","tech":{"asOf":"2026-12-18","period":"2026-09-30","profile":"芯片与电子材料","stage":"稳定经营","scenarios":[{"waccPct":8.5,"state":"solved","growthPct":67.55},{"waccPct":10,"state":"solved","growthPct":81.5},{"waccPct":11.5,"state":"solved","growthPct":95.63}],"anchor":20.18,"margin":0.14088,"warnings":["经营现金流未覆盖资本开支"],"comparison":{"quality":58.96,"score":42.33}}},{"code":"002384","name":"东山精密","sector":"元件","relative":24.93,"tag":"估值偏高","condition":"倍数分歧","tech":{"asOf":"2026-12-18","period":"2026-09-30","profile":"硬件与自动化","stage":"收入快速增长","scenarios":[{"waccPct":8.5,"state":"solved","growthPct":28.88},{"waccPct":10,"state":"solved","growthPct":39.78},{"waccPct":11.5,"state":"solved","growthPct":50.93}],"anchor":40,"margin":0.08913,"warnings":["经营现金流未覆盖资本开支"],"comparison":{"quality":67.69,"score":41.97}}},{"code":"300615","name":"欣天科技","sector":"通信设备","relative":null,"tag":null,"condition":"数据不足","tech":{"asOf":"2026-12-18","period":"2026-09-30","profile":"硬件与自动化","stage":"亏损或投入期","scenarios":[{"waccPct":8.5,"state":"solved","growthPct":80.66},{"waccPct":10,"state":"ambiguous","growthPct":null},{"waccPct":11.5,"state":"ambiguous","growthPct":null}],"anchor":40,"margin":0.05525,"warnings":["尚未盈利","经营现金流未覆盖资本开支","基准情景没有可报告的唯一解"],"comparison":null}}],"counts":{"daily":489703,"months":71,"stocks":240,"missing":6,"blocked":422,"total":17034,"states":{"缺少有效的收入、利润、现金流、资本开支或净资产":1461,"above":1718,"solved":12366,"缺少可核验公告及修订日期的三表同期记录":310,"ambiguous":1158,"below":8,"企业价值或滚动收入非正":13},"old":15213,"dcf":12366,"paired":11793,"oldReports":13433,"loss":3465,"lossSolved":1339,"lossWithoutRatingSolved":99,"delist":20},"loss":{"months":57,"n":895,"from":"2021-01-29","to":"2025-11-28","ic":-0.10637,"q":[21.44797,20.77704,21.31746,44.14781,23.61187],"mid":25.28007,"diff":2.1639,"spreadCI":[-20.1864,24.5142],"median":7.45503,"edge":-1.6682,"positive":59.64912,"topWin":53.18713,"topBeat":35.28404,"yearly":[["2021",12,-48.77635,-0.20261],["2022",12,7.90054,-0.17663],["2023",12,5.13012,0.06589],["2024",11,30.28457,-0.07852],["2025",10,21.91604,-0.14391]]}},el=id=>document.getElementById(id)
+const ranges=[['sales','当前年营收',20,300,1,100,'亿元'],['ev','企业价值',40,1200,5,250,'亿元'],['endMargin','第五年税后经营利润率',4,28,.5,14,'%'],['turnover','新增营收 / 再投资',.5,4,.1,2,'倍'],['wacc','折现率',7,15,.5,10,'%']]
+const show=r=>r.state==='solved'?r.growthPct.toFixed(2)+'%':({above:'超过 100%',below:'低于 −20%',invalid:'假设无效',ambiguous:'无法可靠反推'})[r.state]
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(a=>'<tr>'+a.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+function reset(){el('inputs').innerHTML=ranges.map(([id,name,min,max,step,v,u])=>'<label for="'+id+'">'+name+'<b id="'+id+'N"></b></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+v+'" step="'+step+'">').join('');calc()}
+function calc(){
+ const p={terminal:.025,startMargin:.08}
+ for(const [id,,,,,,u] of ranges){p[id]=+el(id).value;el(id+'N').textContent=String(p[id])+u}
+ p.wacc/=100;p.endMargin/=100
+ const root=reverseDCF(p,p.ev)
+ el('answer').textContent=show(root)
+ el('level').textContent=root.state==='solved'?'第五年营收约 '+(p.sales*(1+root.growthPct/100)**5).toFixed(1)+' 亿元。':'当前假设下不输出精确增速。'
+ el('curve').innerHTML=[-1.5,0,1.5].map(d=>'<div class="row"><small>折现率 '+(p.wacc*100+d).toFixed(1)+'%</small><b>'+show(reverseDCF({...p,wacc:p.wacc+d/100},p.ev))+'</b></div>').join('')
+ el('warn').textContent='这些数值描述价格要求，不能当作业绩预测。'
+}
+el('inputs').oninput=calc;el('reset').onclick=reset;reset()
+el('examples').innerHTML=table(['历史样例','公共估值','状态','第五年税后经营利润率','折现 8.5%','折现 10%','折现 11.5%'],data.examples.map(x=>[x.name,x.tag||'—',x.condition,(100*x.tech.margin).toFixed(2)+'%',...x.tech.scenarios.map(show)]))
+el('loss').textContent='全部样本中，满足建模数据要求且滚动归母利润不大于零的 '+data.counts.loss+' 条记录里，有 '+data.counts.lossSolved+' 条可以反推增长率。其中 '+data.counts.lossWithoutRatingSolved+' 条没有公共行业分。按 252 个交易日检验，压力分与后续收益的平均秩相关为 '+data.loss.ic.toFixed(3)+'，未显示稳定的选股能力。'
+function render(){
+ const x=data.report[el('group').value][el('duration').value]
+ el('tagTitle').textContent='五档估值标签的表现 · '+el('group').selectedOptions[0].textContent+' · '+el('duration').value+' 个交易日'
+ const asPct=v=>v.toFixed(2)+'%'
+ el('tagHistory').innerHTML=table(['公共估值','股票月数','股票数','平均收益','收益中位数','正收益占比'],[...document.querySelectorAll('.tags span')].map(t=>{const a=x.tags.find(v=>v.tag===t.textContent);return a?[a.tag,a.n,a.stocks,asPct(a.mean),asPct(a.median),asPct(a.positive)]:[t.textContent,0,0,'—','—','—']}))
+ el('scope').textContent=x.base.months+' 个信号月 · '+x.base.n.toLocaleString()+' 条可配对股票月记录 · 三种算法用相同样本'
+ el('results').innerHTML=table(['模型','高减低','差值近似 95% 区间','平均秩相关','高组正收益占比'],[[x.base,'行业相对分'],[x.reverse,'反向 DCF 压力分'],[x.fusion,'融合试验分']].map(([v,k])=>[k,v.diff.toFixed(2),v.spreadCI.map(t=>t.toFixed(2)).join(' 至 '),v.ic.toFixed(3),v.topWin.toFixed(1)+'%']))
+ const gap=x.fusion.diff-x.base.diff
+ el('finding').textContent='加入增长压力和经营质量后，高低组收益差'+(gap>=0?'扩大':'缩小')+'了 '+Math.abs(gap).toFixed(2)+' 个百分点。各样本和持有期的结果不一致，保留行业相对分作为公共评分。'
+}
+el('group').onchange=render;el('duration').onchange=render;render()
+if(location.protocol==='file:')document.querySelector('footer a').hidden=true
+</script></body></html>
