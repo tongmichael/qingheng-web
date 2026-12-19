@@ -1,0 +1,91 @@
+.hintline {
+  margin: 0 23px 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 0.89rem;
+  line-height: 1.75;
+  background: #f0f8f6;
+  border-radius: 9px;
+  padding: 9px 13px;
+  gap: 3px;
+  color: #456560;
+}
+.hintline b {
+  color: var(--green);
+}
+.dual {
+  margin: 0 23px 16px;
+}
+.buyTab {
+  color: var(--green) !important;
+}
+.summary {
+  gap: 5px;
+}
+.summary .distribution {
+  margin: 8px 0;
+}
+.near {
+  background: #e8f7f9;
+  color: #147781;
+}
+.wait {
+  background: #edf1f6;
+  color: #506379;
+}
+i.near {
+  background: #4fb7bf;
+}
+i.wait {
+  background: #92a4b9;
+}
+.score.plain {
+  margin-left: auto;
+  font-weight: inherit;
+  font-size: inherit;
+  gap: 4px;
+}
+td .score.plain {
+  display: block;
+  text-align: right;
+}
+.score b {
+  border-bottom: 1px dashed #8ba29e;
+  font-size: 1rem;
+}
+.scoretip {
+  position: fixed;
+  background: #153d39;
+  color: #fff;
+  border-radius: 11px;
+  padding: 15px 17px;
+  max-width: min(340px, calc(100vw - 20px));
+  box-shadow: 0 8px 35px #071f2a27;
+  font-size: 0.92rem;
+  line-height: 1.72;
+  z-index: 20;
+  pointer-events: none;
+}
+.scoretip p,
+.scoretip small {
+  margin-top: 7px;
+}
+.scoretip small {
+  color: #c9e0db;
+}
+@media (max-width: 760px) {
+  .hintline {
+    margin-inline: 14px;
+  }
+  .hintline small {
+    font-size: 0.81rem;
+  }
+  .summary .count {
+    min-height: 32px;
+  }
+  .dual {
+    margin-inline: 14px;
+  }
+}

@@ -1,0 +1,227 @@
+import { defineStore } from 'pinia'
+import { ref, computed, shallowRef } from 'vue'
+import { z } from 'zod'
+import { snapshot, seed, fetchPool, fetchStock, stockRE } from '../../../packages/market'
+import { evaluate } from '@core/research'
+import {
+  defaults,
+  isIndex,
+  type Pool,
+  type Account,
+  type Asset,
+  type Settings,
+  type Price,
+  type ReturnRow,
+} from '@core/types'
+import { createAccount } from '@core/trading'
+export function keyOf(o: Asset) {
+  return !isIndex(o) && seed.rows.some((x) => isIndex(x) && x.code === o.code) ? 'sz' + o.code : o.code
+}
+export const standalone = import.meta.env.MODE === 'static'
+async function get<T>(url: string): Promise<T> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(48000) })
+  if (!res.ok) throw Error('无法取得完整行情，请核对股票代码或稍后重试')
+  return res.json()
+}
+export async function history() {
+  return standalone
+    ? ((await import('../../../packages/market/data/history.json')).default as ReturnRow[])
+    : get<ReturnRow[]>('/api/history')
+}
+export const limits = z
+  .object({
+    amount: z.number().min(1000).max(1e10),
+    max: z.number().min(0).max(100),
+    limit: z.number().min(1).max(100),
+    batch: z.number().int().min(1).max(60),
+    pe: z.number().min(0).max(99),
+    high: z.number().min(1).max(100),
+    vol: z.number().min(1).max(150),
+    loss: z.number().min(1).max(100),
+    benchmark: z.number().min(0).max(10),
+  })
+  .refine((p) => p.pe < p.high)
+function read<T>(key: string, d: T): T {
+  try {
+    return JSON.parse(localStorage.getItem('qh1' + key) ?? 'null') ?? d
+  } catch {
+    return d
+  }
+}
+export const useMarket = defineStore('market', () => {
+  const notice = ref('')
+  let timer: number
+  function notify(m: string) {
+    notice.value = m
+    clearTimeout(timer)
+    timer = window.setTimeout(() => (notice.value = ''), 3800)
+  }
+  function save(key: string, o: unknown) {
+    try {
+      localStorage.setItem('qh1' + key, JSON.stringify(o))
+      return true
+    } catch {
+      notify('无法写入本地存储，请检查浏览器权限')
+      return false
+    }
+  }
+  const pref = ref(limits.safeParse({ ...defaults, ...read('pref', {}) }).data ?? defaults)
+  const stars = ref(z.array(z.string().regex(/^(?:sz)?\d{6}$/)).safeParse(read('stars', [])).data ?? [])
+  const account = shallowRef(read<Account>('account', createAccount()))
+  const t1 = ref(read<boolean>('t1', false) === true)
+  const strict = ref(read<boolean>('strict', false) === true)
+  function restrict(value: boolean) {
+    strict.value = value
+    save('strict', value)
+  }
+  const failed = ref<string[]>([])
+  const pool = shallowRef<Pool>(snapshot()),
+    busy = ref(false)
+  const extras = shallowRef<Asset[]>([])
+  const list = computed(() => [...pool.value.rows, ...extras.value].map((o) => evaluate(o, pref.value)))
+  const prices = computed<Price[]>(() => [...pool.value.funds, ...list.value.filter((o) => !isIndex(o))])
+  const latest = computed(() =>
+    list.value
+      .map((o) => o.date)
+      .sort()
+      .at(-1)!,
+  )
+  const synced = computed(() => list.value.filter((o) => !o.fallback).length)
+  const fundCount = computed(() => pool.value.funds.filter((x) => !x.fallback).length)
+  const report = computed(
+    () =>
+      '标的报价 ' +
+      synced.value +
+      '/' +
+      (list.value.length + failed.value.length) +
+      ' · ETF ' +
+      fundCount.value +
+      '/' +
+      pool.value.funds.length +
+      ' · 未更新 ' +
+      (list.value.length +
+        failed.value.length +
+        pool.value.funds.length -
+        synced.value -
+        fundCount.value) +
+      ' 项',
+  )
+  const status = computed(() =>
+    busy.value
+      ? '正在更新行情'
+      : !synced.value
+        ? '使用历史快照'
+        : synced.value +
+          fundCount.value +
+          '/' +
+          (list.value.length + failed.value.length + pool.value.funds.length) +
+          ' 报价已更新',
+  )
+  function toggle(code: string) {
+    stars.value = stars.value.includes(code)
+      ? stars.value.filter((c) => c !== code)
+      : [code, ...stars.value]
+    save('stars', stars.value)
+  }
+  function preferences(s: Settings) {
+    pref.value = limits.parse(s)
+    if (save('pref', pref.value)) notify('参数已保存，研究结果已重新计算')
+  }
+  function lock(state: boolean) {
+    t1.value = state
+    save('t1', state)
+  }
+  function commit(a: Account) {
+    if (JSON.stringify(read('account', createAccount())) !== JSON.stringify(account.value))
+      throw Error('其他页面已修改账户，请刷新后重试')
+    if (!save('account', a)) throw Error('保存失败，模拟账户没有变动')
+    account.value = a
+  }
+  async function lookup(key: string, force = false) {
+    const code = key.replace(/^sz/, '')
+    if (!stockRE.test(code)) throw Error('请输入 6 位沪深 A 股或 920 开头的北交所代码')
+    const row = await (standalone
+      ? fetchStock(code)
+      : get<Asset>('/api/stock?code=' + code + (force ? '&refresh=1' : '')))
+    if (row.code !== code) throw Error('返回的证券代码不匹配')
+    if (row.date < (extras.value.find((a) => a.code === code)?.date ?? ''))
+      throw Error('新报价早于现有行情')
+    failed.value = failed.value.filter((c) => c !== code)
+    extras.value = [row, ...extras.value.filter((a) => a.code !== code)]
+  }
+  async function refresh(force = false) {
+    if (busy.value) return
+    busy.value = true
+    try {
+      const next = await (standalone
+        ? fetchPool()
+        : get<Pool>('/api/pool' + (force ? '?refresh=1' : '')))
+      const prev = pool.value
+      const keep = <T extends Price>(x: T, old: T) =>
+        x.fallback || x.date < old.date ? { ...old, fallback: true } : x
+      pool.value = {
+        ...next,
+        rows: next.rows.map((x, i) => keep(x, prev.rows[i])),
+        funds: next.funds.map((x, i) => keep(x, prev.funds[i])),
+      }
+      const codes = [
+        ...new Set(
+          [
+            ...Object.keys(account.value.holdings),
+            ...stars.value.filter((s) => !next.rows.some((o) => o.code === s)),
+            ...extras.value.map((o) => o.code),
+          ].map((c) => c.replace(/^sz/, '')),
+        ),
+      ].filter((c) => stockRE.test(c) && !next.rows.some((x) => !isIndex(x) && x.code === c))
+      failed.value = []
+      for (let i = 0; i < codes.length; i += 3) {
+        await Promise.all(
+          codes.slice(i, i + 3).map(async (code) => {
+            try {
+              await lookup(code, force)
+            } catch {
+              if (!extras.value.some((x) => x.code === code)) failed.value.push(code)
+              extras.value = extras.value.map((x) => (x.code === code ? { ...x, fallback: true } : x))
+            }
+          }),
+        )
+      }
+      if (force) notify(report.value)
+    } catch {
+      extras.value = extras.value.map((x) => ({ ...x, fallback: true }))
+      pool.value = {
+        at: 0,
+        rows: pool.value.rows.map((x) => ({ ...x, fallback: true })),
+        funds: pool.value.funds.map((x) => ({ ...x, fallback: true })),
+      }
+      notify('网络不可用，请核对数据日期')
+    } finally {
+      busy.value = false
+    }
+  }
+  return {
+    strict,
+    restrict,
+    failed,
+    report,
+    pref,
+    stars,
+    pool,
+    account,
+    t1,
+    busy,
+    notice,
+    list,
+    prices,
+    latest,
+    synced,
+    status,
+    notify,
+    refresh,
+    lookup,
+    toggle,
+    preferences,
+    commit,
+    lock,
+  }
+})

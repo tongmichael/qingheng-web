@@ -1,0 +1,36 @@
+export function fmt(x: number | null | undefined, d = 2) {
+  return x == null || !Number.isFinite(x)
+    ? '—'
+    : x.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d })
+}
+export function pct(x: number | null | undefined, d = 2) {
+  return x == null ? '—' : (x > 0 ? '+' : '') + fmt(x, d) + '%'
+}
+export const cash = (x: number, d = 2) => '¥' + fmt(x, d)
+export const tone = (n?: number | null) => (!n ? '' : n > 0 ? 'up' : 'down')
+export const badge = (s: string) =>
+  ({
+    建议买入: 'good',
+    估值偏高: 'hot',
+    接近达标: 'near',
+    继续观察: 'observe',
+    暂不买入: 'wait',
+    风险偏高: 'warn',
+  })[s] ?? ''
+export function csv(name: string, rows: unknown[][]) {
+  const encode = (x: unknown) => {
+    const v = String(x ?? '')
+    return (
+      '"' + (typeof x === 'string' && /^\s*[=+\-@]/.test(v) ? "'" : '') + v.replaceAll('"', '""') + '"'
+    )
+  }
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(
+    new Blob(['\ufeff' + rows.map((row) => row.map(encode).join(',')).join('\r\n')], {
+      type: 'text/csv;charset=utf-8',
+    }),
+  )
+  link.download = name + '.csv'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+}

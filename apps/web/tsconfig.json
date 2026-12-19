@@ -1,0 +1,1 @@
+{"extends":"../../tsconfig.json","compilerOptions":{"module":"ESNext","moduleResolution":"Bundler","isolatedModules":true,"types":["vite/client"],"paths":{"@core/*":["../../packages/core/*"]}},"include":["src/**/*.ts","src/**/*.vue","../../packages/core/**/*.ts"]}
