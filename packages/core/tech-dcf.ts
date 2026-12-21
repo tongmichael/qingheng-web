@@ -1,5 +1,5 @@
-// 青衡 0.3 · 现金流与市值均以元计。所有输入由调用方按证券隔离。
-export const technologyVersion = 'qh-tech/0.3.0'
+// 青衡 0.4 · 现金流与市值均以元计。所有输入由调用方按证券隔离。
+export const technologyVersion = 'qh-tech/0.4.1'
 type Cell = number | null
 export type Filing = [period: string, notice: string, updated: string, ...fields: Cell[]]
 export type Statements = { code: string; income: Filing[]; cash: Filing[]; balance: Filing[] }
@@ -126,27 +126,10 @@ export function reverseDCF(p: DcfModel, enterpriseValue: number): Root {
     return none('invalid')
   }
 }
-export function technologyStudy(q: TechQuote, f: Statements, asOf: string) {
-  const skip = (reason: string) => ({
-    available: false as const,
-    version: technologyVersion,
-    code: q.code,
-    asOf,
-    reason,
-  })
-  const spec = techProfile(q.sector)
-  if (!spec) return skip('未覆盖的科技细行业')
-  if (
-    !valid(asOf) ||
-    q.code !== f.code ||
-    q.date !== asOf ||
-    q.fallback ||
-    q.quoteOnly ||
-    q.riskWarning ||
-    !pos(q.marketCap) ||
-    !pos(q.ps)
-  )
-    return skip('请核对收盘日期、证券、市值和滚动市销率')
+// 共用严格时点及累计转滚动口径。行业适用范围由 security-review 决定。
+export function statementStudy(f: Statements, asOf: string) {
+  const skip = (reason: string) => ({ available: false as const, reason })
+  if (!valid(asOf)) return skip('估值日无效')
   if (![f.balance, f.income, f.cash].every(Array.isArray)) return skip('缺少三张报表')
   const income = visible(f.income, asOf),
     cash = visible(f.cash, asOf),
@@ -183,7 +166,82 @@ export function technologyStudy(q: TechQuote, f: Statements, asOf: string) {
     return skip('缺少有效的收入、利润、现金流、资本开支或净资产')
   const debt = [4, 5, 6, 7, 8, 11].reduce((a, i) => a + (ok(b[i]) ? b[i] : 0), 0)
   const netDebt = debt - b[3]
-  const ev = q.marketCap + netDebt + (ok(b[9]) ? b[9] : 0)
+
+  const gm = 1 - cost / sales
+  const priorCost = inc(4, 1)
+  const quality = qualitySignals({
+    sales,
+    previous,
+    profit,
+    priorProfit: inc(7, 1),
+    equity: b[10],
+    priorEquity: balance.get(prior(d))?.[10] ?? null,
+    gm,
+    priorGm: ok(priorCost) ? 1 - priorCost / previous : null,
+    cfo,
+    capex,
+    netDebt,
+  })
+
+  return {
+    available: true as const,
+    sales,
+    older,
+    previous,
+    cost,
+    op,
+    finance,
+    profit,
+    rd,
+    cfo,
+    capex,
+    netDebt,
+    d,
+    quality,
+    minority: ok(b[9]) ? b[9] : 0,
+    stale: days(asOf, d) > 250,
+  }
+}
+export function technologyStudy(q: TechQuote, f: Statements, asOf: string) {
+  const skip = (reason: string) => ({
+    available: false as const,
+    version: technologyVersion,
+    code: q.code,
+    asOf,
+    reason,
+  })
+  const spec = techProfile(q.sector)
+  if (!spec) return skip('未覆盖的科技细行业')
+  if (
+    !valid(asOf) ||
+    q.code !== f.code ||
+    q.date !== asOf ||
+    q.fallback ||
+    q.quoteOnly ||
+    q.riskWarning ||
+    !pos(q.marketCap) ||
+    !pos(q.ps)
+  )
+    return skip('请核对收盘日期、证券、市值和滚动市销率')
+  const base = statementStudy(f, asOf)
+  if (!base.available) return skip(base.reason)
+  const {
+    sales,
+    older,
+    previous,
+    cost,
+    op,
+    finance,
+    profit,
+    rd,
+    cfo,
+    capex,
+    netDebt,
+    d,
+    quality,
+    minority,
+  } = base
+  const ev = q.marketCap + netDebt + minority
   const start = q.marketCap / q.ps
   if (!pos(ev) || !pos(start)) return skip('企业价值或滚动收入非正')
   const gm = 1 - cost / sales,
@@ -217,6 +275,7 @@ export function technologyStudy(q: TechQuote, f: Statements, asOf: string) {
   if (implied.state !== 'solved') warnings.push('基准情景没有可报告的唯一解')
   const stage =
     profit <= 0 ? '亏损或投入期' : yoy >= 0.2 ? '收入快速增长' : yoy < 0 ? '收入收缩' : '稳定经营'
+  const stress = expectationStress(params, ev, anchor)
   const confirmed =
     profit > 0 &&
     cfo > 0 &&
@@ -253,6 +312,8 @@ export function technologyStudy(q: TechQuote, f: Statements, asOf: string) {
     profit,
     gapPp: gap,
     pressureScore,
+    quality,
+    stress,
     confirmed,
     warnings,
   }
@@ -279,5 +340,112 @@ export function techComparison(t: TechResult, relative: number | null) {
   return {
     quality: Math.round(quality * 100) / 100,
     score: Math.round((0.5 * relative + 0.25 * t.pressureScore + 0.25 * quality) * 100) / 100,
+  }
+}
+
+// 独立的研究指标，不改公共价格标签。
+export function qualitySignals(x: {
+  sales: number
+  previous: number
+  profit: number
+  priorProfit: Cell
+  equity: number
+  priorEquity: Cell
+  gm: number
+  priorGm: Cell
+  cfo: number
+  capex: number
+  netDebt: number
+}) {
+  const { sales, previous, profit, priorProfit, equity, priorEquity, gm, priorGm, cfo, capex, netDebt } =
+    x
+  if (![sales, previous, equity].every(pos) || ![profit, gm, cfo, capex, netDebt].every(ok) || capex < 0)
+    return null
+  const roe = profit / equity
+  const old = pos(priorEquity) && ok(priorProfit) ? priorProfit / priorEquity : null
+  const checks = {
+    盈利: profit > 0,
+    经营现金流为正: cfo > 0,
+    利润有现金支持: profit > 0 && cfo >= profit,
+    自由现金流为正: cfo > capex,
+    营收未缩减: sales >= previous,
+    净负债可控: netDebt <= 0.5 * equity,
+    毛利率稳定: ok(priorGm) ? gm >= priorGm - 0.01 : null,
+    权益回报稳定: old === null ? null : roe >= old - 0.01,
+  }
+  const known = Object.values(checks).filter((v) => v !== null)
+  const risks: string[] = []
+  if (profit <= 0) risks.push('未盈利')
+  if (cfo <= 0 || (profit > 0 && cfo < profit * 0.5)) risks.push('经营现金流偏弱')
+  if (sales < previous * 0.9) risks.push('营收下滑超过10%')
+  if (ok(priorGm) && gm < priorGm - 0.03) risks.push('毛利率下降超过3个百分点')
+  if (old !== null && old > 0 && roe < 0.7 * old) risks.push('权益回报显著下降')
+  if (netDebt > equity) risks.push('净负债超过净资产')
+  return {
+    checks,
+    coverage: known.length,
+    score: pct(known.filter(Boolean).length / known.length),
+    risks,
+    flag: risks.length >= 2,
+    roePct: pct(roe),
+  }
+}
+// 保持原模型的利润率过渡与终值假设，改变显式预测年数。
+export function expectationStress(p: DcfModel, ev: number, g: number) {
+  if (!pos(ev) || !ok(g) || g <= -1) return null
+  try {
+    if (!ok(forwardEV(p, g))) return null
+  } catch {
+    return null
+  }
+  const value = (n: number, m: number) => {
+    let s = p.sales,
+      pv = 0
+    for (let i = 1; i <= n; i++) {
+      const next = s * (1 + g)
+      pv +=
+        (next * (p.startMargin + ((m - p.startMargin) * i) / n) - Math.max(0, next - s) / p.turnover) /
+        (1 + p.wacc) ** i
+      s = next
+    }
+    return (
+      pv +
+      (s * ((1 + p.terminal) * m - p.terminal / p.turnover)) / (p.wacc - p.terminal) / (1 + p.wacc) ** n
+    )
+  }
+  // 固定增速后 EV 对末年利润率为仿射函数，可直接反解。
+  const a = value(5, 0),
+    b = value(5, 1)
+  if (!ok(a) || !ok(b) || b <= a) return null
+  const margin = (ev - a) / (b - a)
+  if (!ok(margin)) return null
+  let years: number | null = null
+  for (let n = 1; n <= 20; n++) {
+    const v = value(n, p.endMargin)
+    if (ok(v) && v >= ev) {
+      years = n
+      break
+    }
+  }
+  return {
+    anchorPct: pct(g),
+    requiredMarginPct: pct(margin),
+    marginGapPp: pct(margin - p.endMargin) || 0,
+    years,
+  }
+}
+export function researchScores(base: number | null, t: TechResult) {
+  if (!ok(base) || !t.available || !t.quality || !t.stress) return null
+  const q = t.quality,
+    gap = t.stress.marginGapPp
+  const quality = 0.85 * base + 0.15 * q.score
+  const penalty = q.flag ? 15 : 0
+  const pressure = bounded(gap, -10, 20) * 0.5
+  const score = (s: number) => Math.round(100 * bounded(s, 0, 100)) / 100
+  return {
+    qualityOnly: score(quality),
+    riskOnly: score(base - penalty),
+    dcfOnly: score(base - pressure),
+    candidate: score(quality - penalty - pressure),
   }
 }

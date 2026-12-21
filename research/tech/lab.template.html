@@ -6,7 +6,7 @@ main,header>div{max-width:1080px;margin:auto;padding:0 22px}header{background:wh
 </style></head><body><header><div><b><span>青衡</span>科技股研究</b><small>截至 2026-12-18</small></div></header>
 <main><h1>现价要求营收增长多快？</h1><p class="sub">从市场给出的企业价值倒推未来五年营收年复合增速。改变假设只影响试算，不改全站评级。</p>
 <section><div class="row"><h2>反向 DCF 试算</h2><button id="reset">恢复示例</button></div>
-<div class="grid"><div id="inputs"></div><div class="result" aria-live="polite"><small>未来五年隐含营收年增速</small><strong id="answer"></strong><p id="level"></p><hr><div id="curve"></div><p id="warn"></p></div></div><p class="sub">虚构公司示例。当前税后经营利润率 8%，永续增速 2.5%。企业价值等于股权市值加净负债和少数股东权益。折现率越高、再投资需求越大，支撑同一价格的难度通常越大。</p></section>
+<div class="grid"><div id="inputs"></div><div class="result" aria-live="polite"><small>未来五年隐含营收年增速</small><strong id="answer"></strong><p id="level"></p><hr><div id="curve"></div><hr><p id="stress"></p><p id="warn"></p></div></div><p class="sub">虚构公司示例。当前税后经营利润率 8%，永续增速 2.5%。企业价值等于股权市值加净负债和少数股东权益。折现率越高、再投资需求越大，支撑同一价格的难度通常越大。</p></section>
 <section><h2>同一套标签，分行业计算</h2><div class="tags"><span>估值过低</span><span>估值偏低</span><span>估值合理</span><span>估值偏高</span><span>估值过高</span></div>
 <p>相对行业模型给出的本股历史中枢，折价或溢价达到 10% 进入偏低或偏高。折价至少 30% 或溢价至少 40% 且多项证据一致，才给极端标签。</p>
 <div class="scroll" id="examples"></div><p class="sub">表内百分比是不同折现率下的五年隐含年增速。最新报表期为 2026 年三季度。三家样例的经营现金流都未覆盖资本开支。估值标签只衡量相对价格，持有和买入还需要单独核查。</p></section>
@@ -14,13 +14,17 @@ main,header>div{max-width:1080px;margin:auto;padding:0 22px}header{background:wh
 <p class="sub" id="scope"></p><div id="results" class="scroll"></div><p class="note" id="finding"></p>
 <p class="sub">每月按分数分五组。高减低表示最高组与最低组的平均收益差，单位为百分点。隐含增速与历史增长之差越小，压力分越高。融合试验包含 50% 行业分、25% 压力分和 25% 经营质量分。持有期相互重叠，区间仅供参考。</p>
 <h2 id="tagTitle"></h2><div id="tagHistory" class="scroll"></div><p class="sub">按每条股票月记录等权，包含有行业分但无法反推增长率的股票。正收益占比衡量这类股票在所选期间赚钱的比例。它不能代表买入策略胜率。</p></section>
-<section><h2>亏损科技股能看什么？</h2><p id="loss"></p><p>反向 DCF 可以帮助判断价格要求有多高。模型会在企业价值不随增速单调上升、数据不充分或结果超出搜索区间时停止报数。</p>
+<section><h2>加入企业质量和利润率压力后，排序改善了吗？</h2>
+<p class="sub">0.4 试验 · 全部 240 只科技股，固定样本范围。新试验允许增长率无法反解但利润率可算的记录，所以记录数与上表不同。各列是组间收益差，单位为百分点。</p>
+<div class="scroll" id="qualityResult"></div>
+<p class="note">一年期试验分低于原行业分。低估股中，多项经营风险组有 16.32% 在一年后亏损至少 20%，未触发组是 19.81%。保留原评分，将经营风险用于核查财报。</p>
+</section><section><h2>亏损科技股能看什么？</h2><p id="loss"></p><p>反向 DCF 可以帮助判断价格要求有多高。模型会在企业价值不随增速单调上升、数据不充分或结果超出搜索区间时停止报数。</p>
 <h2>个人动作如何判断？</h2><p>“可考虑买入”仅限模拟。空仓、偏低或过低、公共分至少 65、证据完整且独立检查通过才有资格。科技股还要通过盈利、现金流和增长压力等检查。已有仓位单独评估是否持有。</p><p>按财报修订日严格筛选后，只有 15 条记录可观察 21 日收益，3 条盈利，平均收益 −3.97%。缺少可观察满 252 日的记录，无法验证这一标签的长期胜率。</p></section>
 <footer>东方财富历史日线与财报 · 2021 年起月末评分，次日收盘进入，双边各扣 0.15%。历史分类和财报存在回填风险。 <a href="../valuation-lab/index.html">行业估值回测 ↗</a></footer></main>
 <script>
 /*CORE*/
 const data=/*DATA*/,el=id=>document.getElementById(id)
-const ranges=[['sales','当前年营收',20,300,1,100,'亿元'],['ev','企业价值',40,1200,5,250,'亿元'],['endMargin','第五年税后经营利润率',4,28,.5,14,'%'],['turnover','新增营收 / 再投资',.5,4,.1,2,'倍'],['wacc','折现率',7,15,.5,10,'%']]
+const ranges=[['sales','当前年营收',20,300,1,100,'亿元'],['ev','企业价值',40,1200,5,250,'亿元'],['endMargin','第五年税后经营利润率',4,28,.5,14,'%'],['turnover','新增营收 / 再投资',.5,4,.1,2,'倍'],['wacc','折现率',7,15,.5,10,'%'],['anchor','另设营收年增速',-10,40,1,15,'%']]
 const show=r=>r.state==='solved'?r.growthPct.toFixed(2)+'%':({above:'超过 100%',below:'低于 −20%',invalid:'假设无效',ambiguous:'无法可靠反推'})[r.state]
 const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(a=>'<tr>'+a.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 function reset(){el('inputs').innerHTML=ranges.map(([id,name,min,max,step,v,u])=>'<label for="'+id+'">'+name+'<b id="'+id+'N"></b></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+v+'" step="'+step+'">').join('');calc()}
@@ -32,11 +36,14 @@ function calc(){
  el('answer').textContent=show(root)
  el('level').textContent=root.state==='solved'?'第五年营收约 '+(p.sales*(1+root.growthPct/100)**5).toFixed(1)+' 亿元。':'当前假设下不输出精确增速。'
  el('curve').innerHTML=[-1.5,0,1.5].map(d=>'<div class="row"><small>折现率 '+(p.wacc*100+d).toFixed(1)+'%</small><b>'+show(reverseDCF({...p,wacc:p.wacc+d/100},p.ev))+'</b></div>').join('')
+ const stress=expectationStress(p,p.ev,p.anchor/100)
+ el('stress').textContent=stress?'换一个假设看。若营收每年增长 '+p.anchor+'%，第五年需要的税后经营利润率为 '+stress.requiredMarginPct.toFixed(2)+'%。若维持设定的目标利润率，'+(stress.years===null?'1 至 20 年内均未达标。':'最短达标预测期为 '+stress.years+' 年。'):'当前假设无法继续试算。'
  el('warn').textContent='这些数值描述价格要求，不能当作业绩预测。'
 }
 el('inputs').oninput=calc;el('reset').onclick=reset;reset()
 el('examples').innerHTML=table(['历史样例','公共估值','状态','第五年税后经营利润率','折现 8.5%','折现 10%','折现 11.5%'],data.examples.map(x=>[x.name,x.tag||'—',x.condition,(100*x.tech.margin).toFixed(2)+'%',...x.tech.scenarios.map(show)]))
 el('loss').textContent='全部样本中，满足建模数据要求且滚动归母利润不大于零的 '+data.counts.loss+' 条记录里，有 '+data.counts.lossSolved+' 条可以反推增长率。其中 '+data.counts.lossWithoutRatingSolved+' 条没有公共行业分。按 252 个交易日检验，压力分与后续收益的平均秩相关为 '+data.loss.ic.toFixed(3)+'，未显示稳定的选股能力。'
+el('qualityResult').innerHTML=table(['交易日','股票月','原行业分','只加质量','只扣风险','只加利润率压力','三项合并'],data.qualityStudy)
 function render(){
  const x=data.report[el('group').value][el('duration').value]
  el('tagTitle').textContent='五档估值标签的表现 · '+el('group').selectedOptions[0].textContent+' · '+el('duration').value+' 个交易日'

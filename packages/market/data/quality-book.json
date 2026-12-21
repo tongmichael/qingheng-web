@@ -1,0 +1,272 @@
+[
+  {
+    "code": "600900",
+    "date": "2026-12-18",
+    "sector": "电力",
+    "close": 30.44,
+    "ps": 8.91383979,
+    "period": "2026-09-30",
+    "quality": {
+      "checks": {
+        "盈利": true,
+        "经营现金流为正": true,
+        "利润有现金支持": true,
+        "自由现金流为正": true,
+        "营收未缩减": false,
+        "净负债可控": false,
+        "毛利率稳定": true,
+        "权益回报稳定": true
+      },
+      "coverage": 8,
+      "score": 75,
+      "risks": [
+        "净负债超过净资产"
+      ],
+      "flag": false,
+      "roePct": 14.3
+    },
+    "stale": false,
+    "technology": null
+  },
+  {
+    "code": "601088",
+    "date": "2026-12-18",
+    "sector": "煤炭开采",
+    "close": 50.99,
+    "ps": 3.49196196,
+    "period": "2026-09-30",
+    "quality": {
+      "checks": {
+        "盈利": true,
+        "经营现金流为正": true,
+        "利润有现金支持": true,
+        "自由现金流为正": true,
+        "营收未缩减": false,
+        "净负债可控": true,
+        "毛利率稳定": true,
+        "权益回报稳定": false
+      },
+      "coverage": 8,
+      "score": 75,
+      "risks": [
+        "营收下滑超过10%"
+      ],
+      "flag": false,
+      "roePct": 12.25
+    },
+    "stale": false,
+    "technology": null
+  },
+  {
+    "code": "600941",
+    "date": "2026-12-18",
+    "sector": "通信服务",
+    "close": 103.52,
+    "ps": 2.16948089,
+    "period": "2026-09-30",
+    "quality": {
+      "checks": {
+        "盈利": true,
+        "经营现金流为正": true,
+        "利润有现金支持": true,
+        "自由现金流为正": true,
+        "营收未缩减": false,
+        "净负债可控": true,
+        "毛利率稳定": false,
+        "权益回报稳定": false
+      },
+      "coverage": 8,
+      "score": 62.5,
+      "risks": [],
+      "flag": false,
+      "roePct": 9.16
+    },
+    "stale": false,
+    "technology": {
+      "available": true,
+      "version": "qh-tech/0.4.1",
+      "code": "600941",
+      "asOf": "2026-12-18",
+      "profile": "通信运营",
+      "period": "2026-09-30",
+      "stage": "收入收缩",
+      "marketCap": 2247183020569.28,
+      "enterpriseValue": 2153936020569.2798,
+      "netDebt": -97723000000,
+      "params": {
+        "sales": 1035816001388.8298,
+        "startMargin": 0.12598839948407825,
+        "endMargin": 0.12209593981942739,
+        "turnover": 1.3,
+        "wacc": 0.1,
+        "terminal": 0.025
+      },
+      "scenarios": [
+        {
+          "waccPct": 8.5,
+          "state": "solved",
+          "growthPct": 8.45
+        },
+        {
+          "waccPct": 10,
+          "state": "solved",
+          "growthPct": 18.67
+        },
+        {
+          "waccPct": 11.5,
+          "state": "solved",
+          "growthPct": 29.65
+        }
+      ],
+      "implied": {
+        "waccPct": 10,
+        "state": "solved",
+        "growthPct": 18.67
+      },
+      "reportedSales": 1035816000000,
+      "salesYoYPct": -0.78,
+      "twoYearCagrPct": 0.52,
+      "benchmarkGrowthPct": -0.13,
+      "grossMarginPct": 27.34,
+      "rdPct": 2.84,
+      "cfo": 257162000000,
+      "capex": 143129000000,
+      "fcfProxy": 114033000000,
+      "profit": 127940000000,
+      "gapPp": 18.8,
+      "pressureScore": 21.8,
+      "quality": {
+        "checks": {
+          "盈利": true,
+          "经营现金流为正": true,
+          "利润有现金支持": true,
+          "自由现金流为正": true,
+          "营收未缩减": false,
+          "净负债可控": true,
+          "毛利率稳定": false,
+          "权益回报稳定": false
+        },
+        "coverage": 8,
+        "score": 62.5,
+        "risks": [],
+        "flag": false,
+        "roePct": 9.16
+      },
+      "stress": {
+        "anchorPct": -0.13,
+        "requiredMarginPct": 19.23,
+        "marginGapPp": 7.02,
+        "years": null
+      },
+      "confirmed": false,
+      "warnings": []
+    }
+  },
+  {
+    "code": "002384",
+    "date": "2026-12-18",
+    "sector": "元件",
+    "close": 78.42,
+    "ps": 2.6129567,
+    "period": "2026-09-30",
+    "quality": {
+      "checks": {
+        "盈利": true,
+        "经营现金流为正": true,
+        "利润有现金支持": true,
+        "自由现金流为正": false,
+        "营收未缩减": true,
+        "净负债可控": false,
+        "毛利率稳定": true,
+        "权益回报稳定": true
+      },
+      "coverage": 8,
+      "score": 75,
+      "risks": [],
+      "flag": false,
+      "roePct": 20.7
+    },
+    "stale": false,
+    "technology": {
+      "available": true,
+      "version": "qh-tech/0.4.1",
+      "code": "002384",
+      "asOf": "2026-12-18",
+      "profile": "硬件与自动化",
+      "period": "2026-09-30",
+      "stage": "收入快速增长",
+      "marketCap": 152684416921.44,
+      "enterpriseValue": 171332208815.79,
+      "netDebt": 18527862812.37,
+      "params": {
+        "sales": 58433580977.99325,
+        "startMargin": 0.09681040210248835,
+        "endMargin": 0.08913364073587093,
+        "turnover": 2,
+        "wacc": 0.1,
+        "terminal": 0.025
+      },
+      "scenarios": [
+        {
+          "waccPct": 8.5,
+          "state": "solved",
+          "growthPct": 28.88
+        },
+        {
+          "waccPct": 10,
+          "state": "solved",
+          "growthPct": 39.78
+        },
+        {
+          "waccPct": 11.5,
+          "state": "solved",
+          "growthPct": 50.93
+        }
+      ],
+      "implied": {
+        "waccPct": 10,
+        "state": "solved",
+        "growthPct": 39.78
+      },
+      "reportedSales": 58433581048.07001,
+      "salesYoYPct": 56.35,
+      "twoYearCagrPct": 24.64,
+      "benchmarkGrowthPct": 40,
+      "grossMarginPct": 19.81,
+      "rdPct": 3.17,
+      "cfo": 5876314072.26,
+      "capex": 9822479098,
+      "fcfProxy": -3946165025.74,
+      "profit": 5451533328.57,
+      "gapPp": -0.22,
+      "pressureScore": 50.33,
+      "quality": {
+        "checks": {
+          "盈利": true,
+          "经营现金流为正": true,
+          "利润有现金支持": true,
+          "自由现金流为正": false,
+          "营收未缩减": true,
+          "净负债可控": false,
+          "毛利率稳定": true,
+          "权益回报稳定": true
+        },
+        "coverage": 8,
+        "score": 75,
+        "risks": [],
+        "flag": false,
+        "roePct": 20.7
+      },
+      "stress": {
+        "anchorPct": 40,
+        "requiredMarginPct": 8.88,
+        "marginGapPp": -0.03,
+        "years": 5
+      },
+      "confirmed": false,
+      "warnings": [
+        "经营现金流未覆盖资本开支"
+      ]
+    }
+  }
+]

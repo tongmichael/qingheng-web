@@ -8,6 +8,7 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "concurrently -k -n api,web \"pnpm dev:api\" \"pnpm dev:web\"",
+    "refresh:quality": "tsx scripts/quality-book.ts",
     "refresh:gold": "tsx scripts/refresh-gold.ts",
     "dev:api": "tsx watch apps/api/src/main.ts",
     "dev:web": "vite --config apps/web/vite.config.ts",

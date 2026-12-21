@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  qualitySignals,
+  expectationStress,
+  researchScores,
   technologyStudy,
   forwardEV,
   reverseDCF,
@@ -10,7 +13,13 @@ import {
 } from '../packages/core/tech-dcf'
 import { type IndustrySnapshot, industryValue, type Multiple } from '../packages/core/industry-value'
 import { priceLabel, ratingTags } from '../packages/core/rating-tags'
-import { reviewSecurity, toStatements, personalTags } from '../packages/core/security-review'
+import {
+  companyReview,
+  qualityScope,
+  reviewSecurity,
+  toStatements,
+  personalTags,
+} from '../packages/core/security-review'
 const model = { sales: 100, startMargin: 0.1, endMargin: 0.14, turnover: 2, wacc: 0.1, terminal: 0.025 }
 const day = '2026-05-20',
   code = '600000'
@@ -138,4 +147,59 @@ test('报表适配层拒绝混入其他证券或币种', () => {
   const data = { income: [{ SECURITY_CODE: code, CURRENCY: 'USD' }], cash: [], balance: [] }
   assert.throws(() => toStatements(code, data), /人民币/)
   assert.throws(() => toStatements('000001', data), /不一致/)
+})
+
+test('利润率反解与原正向模型吻合，超界和非法输入有明确输出', () => {
+  for (const g of [-0.1, 0, 0.2, 0.4]) {
+    const ev = forwardEV(model, g)
+    const t = expectationStress(model, ev, g)
+    assert.equal(t?.requiredMarginPct, 14)
+    assert.equal(t?.marginGapPp, 0)
+    assert.ok(t?.years && t.years <= 5)
+  }
+  assert.equal(expectationStress(model, 1e10, 0.1)?.years, null)
+  assert.equal(expectationStress(model, 0, 0.1), null)
+  assert.equal(expectationStress({ ...model, wacc: 0.02 }, 10, 0.1), null)
+})
+test('质量检查正确处理缺历史、经营风险与无效权益', () => {
+  const a = {
+    sales: 100,
+    previous: 100,
+    profit: 10,
+    priorProfit: null,
+    equity: 100,
+    priorEquity: null,
+    gm: 0.4,
+    priorGm: null,
+    cfo: 15,
+    capex: 4,
+    netDebt: 20,
+  }
+  assert.equal(qualitySignals(a)?.coverage, 6)
+  assert.equal(qualitySignals(a)?.score, 100)
+  assert.equal(qualitySignals({ ...a, equity: 0 }), null)
+  assert.equal(qualitySignals({ ...a, previous: 120, cfo: -1 })?.flag, true)
+  assert.equal(qualitySignals({ ...a, priorGm: 0.5, priorEquity: 100, priorProfit: 20 })?.flag, true)
+})
+test('试验分不回填空分，不改变基础估值及标签', () => {
+  const v = industryValue(asset(0.7), day),
+    before = priceLabel(v)
+  assert.equal(researchScores(null, tech), null)
+  assert.ok(researchScores(v.score, tech))
+  assert.deepEqual(before, priceLabel(v))
+})
+
+test('非金融财务检查不依赖正市销率，专属行业与错日不能套用', () => {
+  const item = asset(1, '电力')
+  item.current[4] = null
+  const extra = { code, date: day, marketCap: 120, reports: filings }
+  const r = companyReview(item, day, extra)
+  assert.equal(r.quality?.score, 100)
+  assert.equal(r.technology, null)
+  assert.equal(qualityScope('银行Ⅱ'), 'bank')
+  for (const sector of ['银行Ⅱ', '保险Ⅱ', '房地产开发', '证券Ⅱ', '未知'])
+    assert.throws(() => companyReview({ ...item, sector }, day, extra))
+  assert.throws(() => companyReview(item, day, { ...extra, date: '2026-05-19' }))
+  assert.throws(() => companyReview(item, day, { ...extra, reports: { ...filings, code: '000001' } }))
+  assert.throws(() => companyReview({ ...item, riskWarning: true }, day, extra))
 })

@@ -1,5 +1,5 @@
-import { industryValue, type IndustrySnapshot } from './industry-value'
-import { technologyStudy, techProfile, type Statements, type Filing } from './tech-dcf'
+import { industryOf, industryValue, type IndustrySnapshot } from './industry-value'
+import { statementStudy, technologyStudy, techProfile, type Statements, type Filing } from './tech-dcf'
 import { priceLabel, ratingTags, type ActionInput } from './rating-tags'
 
 type Row = Record<string, unknown>
@@ -70,3 +70,43 @@ export function personalTags(
     tech: review.technology ?? undefined,
   })
 }
+
+export function qualityScope(sector: string) {
+  const industry = industryOf(sector)
+  if (industry === '银行') return 'bank'
+  if (!industry || ['非银金融', '保险', '房地产'].includes(industry)) return null
+  return 'corporate'
+}
+export function companyReview(
+  s: IndustrySnapshot,
+  day: string,
+  extra: { code: string; date: string; marketCap: number; reports: Statements },
+) {
+  if (
+    qualityScope(s.sector) !== 'corporate' ||
+    extra.code !== s.code ||
+    extra.reports.code !== s.code ||
+    s.date !== day ||
+    extra.date !== day ||
+    s.current?.[0] !== day ||
+    s.fallback ||
+    s.quoteOnly ||
+    s.riskWarning
+  )
+    throw Error('证券、行业或日期不一致，无法核查')
+  const info = statementStudy(extra.reports, day)
+  if (!info.available) throw Error(info.reason)
+  const technology = reviewSecurity(s, day, extra).technology
+  return {
+    code: s.code,
+    date: day,
+    sector: s.sector,
+    close: s.close,
+    ps: s.current[4],
+    period: info.d,
+    quality: info.quality,
+    stale: info.stale,
+    technology,
+  }
+}
+export type CompanyReview = ReturnType<typeof companyReview>

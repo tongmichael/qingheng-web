@@ -20,7 +20,17 @@ for (const [key, group] of Object.entries(d.metrics)) {
     }
   }
 }
+const comparison = JSON.parse(read(path('comparison.json'), 'utf8'))
+const qualityStudy = d.horizons.map((h) => {
+  const x = comparison['全部' + h]
+  return [
+    h,
+    x.relative.n,
+    ...['relative', 'qualityOnly', 'riskOnly', 'dcfOnly', 'candidate'].map((k) => x[k].diff.toFixed(2)),
+  ]
+})
 const data = JSON.stringify({
+  qualityStudy,
   report,
   examples: d.examples,
   counts: d.counts,

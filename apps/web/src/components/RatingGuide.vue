@@ -32,7 +32,7 @@ const labels = [
 <template>
   <section class="card stack prose scoreIntro">
     <div class="row wrap space">
-      <h2 class="row"><Calculator :size="21" />综合分与研究信号</h2>
+      <h2 class="row"><Calculator :size="21" />综合分与当前估值</h2>
       <small>{{ industryVersion }}</small>
     </div>
     <div class="introGrid">
@@ -203,7 +203,7 @@ const labels = [
     </details>
   </section>
   <section class="card stack prose signalsGuide">
-    <h2>个股详情里的研究信号怎么定？</h2>
+    <h2>当前估值怎么定？</h2>
     <p>
       行业决定怎么算参考价，所有个股共用以下五档。按溢价率分档，分数本身不作为买入指令。“估值合理”只表示接近它自己的历史水平。
     </p>
@@ -251,9 +251,7 @@ const labels = [
     </p>
     <p>
       <b>买入候选</b>　数据核验完整，估值偏低或过低，且综合分至少
-      {{
-        candidateScore
-      }}
+      {{ candidateScore }}
       分。通过的是价格初筛，仍需核对财报、交易风险和个人资金安排。科技股还需检查增长假设。
     </p>
     <p>
@@ -264,6 +262,34 @@ const labels = [
       天时提示“暂不判断”。指数不适用。
     </p>
     <small>这套筛选未经独立买点验证，不代表上涨概率，也不会触发下单。</small>
+  </section>
+  <section class="card stack prose qualityGuide">
+    <h2>企业质量和低估风险怎么看？</h2>
+    <p>
+      个股详情的“估值”页会按需核对财报。一般企业的质量分等于通过项数除以有效项数，再乘
+      100。银行单独看不良贷款率、拨备、资本和息差。证券、保险和房地产暂不使用一般企业的检查表。
+    </p>
+    <details>
+      <summary>八项质量检查与六类经营风险</summary>
+      <p>
+        检查归母利润、经营现金流、经营现金流减资本开支是否为正，正利润是否有足额经营现金流，收入是否未降，净债务是否不高于归母权益一半，毛利率和期末权益回报率是否各自同比下降不超过
+        1 个百分点。缺可比数据的项目不计分。
+      </p>
+      <p>
+        未盈利、经营现金流非正或不足正利润的一半、收入降幅超过 10%、毛利率下降超过 3
+        个百分点、上年权益回报为正且本期不足上年的 70%、净债务超过净资产，出现两项即提示多项风险。
+      </p>
+    </details>
+    <p>
+      科技股样本中，低估且触发多项风险的记录有 16.32% 在 252 个交易日后亏损至少 20%，未触发组为
+      19.81%。风险提示只能帮助核查财报。其他行业的预测能力尚未检验。
+    </p>
+    <a
+      href="https://github.com/tongmichael/qingheng-web/blob/v1/research/tech/comparison.md"
+      target="_blank"
+      rel="noreferrer"
+      >查看质量与估值的对照检验 ↗</a
+    >
   </section>
   <section class="card stack prose techGuide">
     <div class="row space wrap">
@@ -334,9 +360,20 @@ const labels = [
       </p>
     </details>
     <details>
+      <summary>现价要求多高的利润率和多长的增长期？</summary>
+      <p>
+        固定历史基准增速，反求第五年需要的税后经营利润率。另用预设目标利润率，逐个试算 1 到 20
+        年的预测期，每次都让利润率在期末达到目标。首个足以支撑当日企业价值的年数即最短达标期。两种结果对应不同假设，极端利润率只表示压力。
+      </p>
+    </details>
+    <details>
       <summary>为什么没有把增长测算加入综合分？</summary>
       <p>
-        240 只科技股中，持有 252 个交易日、三种方法都能比较的共有 9,596
+        0.4 试验将质量、风险和利润率压力同时纳入。在 11,244 条一年期记录中，行业分高低组差为 14.99
+        个百分点，试验分为 12.32。原公共分仍用于排序。
+      </p>
+      <p>
+        240 只科技股中，持有 252 个交易日、0.3 版三种方法都能比较的共有 9,596
         条股票月记录。最高分组减最低分组的平均收益差分别为行业分 13.45、增长压力分 6.57、融合分 9.28
         个百分点。融合方案在这批样本里没有改善结果。
       </p>

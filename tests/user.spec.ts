@@ -14,7 +14,8 @@ test.afterEach(() => expect(errors).toEqual([]))
 test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => {
   await p.goto('/')
   await expect(p.locator('.research tbody tr')).toHaveCount(16)
-  await expect(p.locator('.research thead th')).toHaveCount(9)
+  await expect(p.locator('.research thead th')).toHaveCount(10)
+  await expect(p.locator('.research thead')).toContainText('当前估值')
   await expect(p.locator('.research thead')).toContainText('综合分')
   await expect(p.locator('main')).not.toContainText(
     /研究信号|RSI|MACD|市盈率|股息率|倍数分歧|历史中枢|PE 分位/,
@@ -37,7 +38,7 @@ test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => 
   const d = p.getByRole('dialog')
   await expect(d).toContainText('招商银行')
   await expect(d).toContainText('估值合理')
-  for (const field of ['研究信号', 'RSI 14', 'MACD', '股息率', 'PE 分位', '中证指数官方样本'])
+  for (const field of ['当前估值', 'RSI 14', 'MACD', '股息率', 'PE 分位', '中证指数官方样本'])
     await expect(d).toContainText(field)
   await d.getByRole('button', { name: '60日' }).click()
   await expect(d.locator('.seg .selected')).toHaveText('60日')
@@ -150,7 +151,7 @@ test.describe('手机触屏', () => {
     await p.setViewportSize({ width: 375, height: 810 })
     await p.goto('/')
     await p.locator('.research tr').filter({ hasText: '招商银行' }).locator('.name').tap()
-    await expect(p.getByRole('dialog')).toContainText('研究信号')
+    await expect(p.getByRole('dialog')).toContainText('当前估值')
     await btn(p, '关闭详情').tap()
     for (const name of ['市场观察', '黄金', '模拟盘', '我的策略管理', '策略说明']) {
       await p.getByRole('navigation').getByRole('link', { name, exact: true }).click()
@@ -253,7 +254,7 @@ test('两位访客偏好和持仓不同，16 个标的综合分与个股详情�
     await expect(second.locator('.research tbody tr').first().locator('.scoreValue')).not.toHaveText('—')
     await expect(second.locator('.research tbody tr').last().locator('.scoreValue')).toHaveText('—')
     await second.goto('/#/rules')
-    await expect(second.locator('main')).toContainText('综合分与研究信号')
+    await expect(second.locator('main')).toContainText('综合分与当前估值')
     await expect(second.locator('main')).not.toContainText('自定义')
   } finally {
     await second.close()
@@ -353,6 +354,8 @@ test('按需展示科技股增长测算，价格标签与分歧分开', async ({
   if (process.env.LIVE) {
     await expect(tech.locator('.growthCases > div')).toHaveCount(3, { timeout: 25000 })
     await expect(tech).toContainText('报表期末')
+    await expect(tech).toContainText('企业质量')
+    await expect(tech).toContainText('支撑现价')
     if ((await tech.innerText()).includes('2026-12-18'))
       await expect(tech.locator('.central')).toContainText('39.78%')
     expect(calls.length).toBe(3)
@@ -362,7 +365,10 @@ test('按需展示科技股增长测算，价格标签与分歧分开', async ({
     expect(calls.length).toBe(3)
   } else {
     await expect(tech).toContainText('未能核对')
-    await expect(tech.locator('.growthCases')).toHaveCount(0)
+    await expect(tech).toContainText('同日测算存档')
+    await expect(tech.locator('.growthCases > div')).toHaveCount(3)
+    await expect(tech).toContainText('企业质量')
+    await expect(tech).toContainText('支撑现价')
   }
   await expect(dialog.locator('.worked')).toContainText('估值偏高')
   expect(await tech.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThan(2)
@@ -377,6 +383,9 @@ test('按需展示科技股增长测算，价格标签与分歧分开', async ({
   await p.getByRole('link', { name: '试算增长与查看检验' }).click()
   const lab = await popup
   await expect(lab.locator('#answer')).toContainText('%')
+  await expect(lab.locator('#qualityResult')).toContainText('12.32')
+  await lab.locator('#anchor').press('End')
+  await expect(lab.locator('#stress')).toContainText('40%')
   await lab.close()
 })
 
@@ -419,4 +428,66 @@ test('过期的收盘存档不继续给出买入候选或观察意见', async ({
   await expect(row.locator('.buyAdvice')).toHaveText('暂不判断')
   await row.locator('.buyAdvice').click()
   await expect(p.locator('.adviceDetail')).toContainText('估值已过期')
+})
+
+test('当前估值和反向测算使用同日价格，合成财报可显示经营检查', async ({ page: p }) => {
+  test.skip(!!process.env.LIVE)
+  await p.goto('/#/market')
+  const row = p.locator('.research tbody tr').filter({ hasText: '东山精密' })
+  await expect(row.locator('.tag')).toHaveText('估值偏高')
+  await row.locator('.name').click()
+  await p.route('**/api/data/v1/get?**', (route) => {
+    const key = new URL(route.request().url()).searchParams.get('reportName') || ''
+    const common = { SECURITY_CODE: '002384', CURRENCY: 'CNY' }
+    const data =
+      key === 'RPT_VALUEANALYSIS_DET'
+        ? [
+            {
+              ...common,
+              TRADE_DATE: '2026-12-18',
+              CLOSE_PRICE: 78.42,
+              PS_TTM: 2.6129567,
+              TOTAL_MARKET_CAP: 152684416921.44,
+            },
+          ]
+        : [2025, 2024, 2023].map((y) => ({
+            ...common,
+            REPORT_DATE: y + '-12-31',
+            NOTICE_DATE: y + 1 + '-03-12',
+            UPDATE_DATE: y + 1 + '-03-13',
+            TOTAL_OPERATE_INCOME: 5e10,
+            OPERATE_COST: 4e10,
+            OPERATE_PROFIT: 5e9,
+            FINANCE_EXPENSE: 0,
+            PARENT_NETPROFIT: 4e9,
+            NETCASH_OPERATE: 5e9,
+            CONSTRUCT_LONG_ASSET: 1e9,
+            MONETARYFUNDS: 3e9,
+            TOTAL_PARENT_EQUITY: 4e10,
+          }))
+    return route.fulfill({ json: { result: { data } } })
+  })
+  await btn(p, '查看增长测算 →').click()
+  const section = p.locator('.techReview')
+  await expect(section).toContainText('企业质量')
+  await expect(section).toContainText('支撑现价')
+  await expect(section).toContainText('8/8')
+  await expect(section).toContainText('2025-12-31')
+  await expect(section).not.toContainText('同日测算存档')
+})
+
+test('电力企业使用营业质量检查，银行使用专属指标', async ({ page: p }) => {
+  test.skip(!!process.env.LIVE)
+  await p.goto('/#/market')
+  for (const [name, label] of [
+    ['长江电力', '质量分'],
+    ['招商银行', '银行质量'],
+  ]) {
+    await p.locator('.research tbody tr').filter({ hasText: name }).locator('.name').click()
+    await btn(p, '查看企业质量 →').click()
+    const d = p.getByRole('dialog')
+    await expect(d).toContainText(label)
+    await expect(d.locator('.growthCases')).toHaveCount(0)
+    await btn(p, '关闭详情').click()
+  }
 })

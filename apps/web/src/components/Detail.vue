@@ -8,6 +8,7 @@ import { useStandard, indices } from '../standard'
 import { consUrl } from '../../../../packages/market/members'
 import { useMarket, keyOf } from '../market'
 import Chart from './Chart.vue'
+import { qualityScope } from '@core/security-review'
 import { techProfile } from '@core/tech-dcf'
 import TechnologyReview from './TechnologyReview.vue'
 import RatingSteps from './RatingSteps.vue'
@@ -47,7 +48,7 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
             pct(o.quote?.change)
           }}</b
           ><span v-if="!isIndex(o)" class="row"
-            ><small>研究信号</small
+            ><small>{{ o.published ? '当前估值（存档）' : '当前估值' }}</small
             ><span class="tag" :class="badge(o.status)">{{ o.status }}</span></span
           >
           <span v-if="!isIndex(o)">综合分 {{ fmt(o.points) }}</span>
@@ -80,12 +81,16 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
           >
           <button
             v-if="
-              !isIndex(o) && techProfile(o.rating.source?.sector || o.sector || '') && tab !== '估值'
+              !isIndex(o) && qualityScope(o.rating.source?.sector || o.sector || '') && tab !== '估值'
             "
             class="plain"
             @click="tab = '估值'"
           >
-            查看增长测算 →
+            {{
+              techProfile(o.rating.source?.sector || o.sector || '')
+                ? '查看增长测算 →'
+                : '查看企业质量 →'
+            }}
           </button>
           <small v-if="o.priceStale || o.date !== o.rating.asOf"
             >报价与收盘评级分别标注日期。{{ o.priceStale ? '报价为历史参考。' : '' }}</small
@@ -173,9 +178,28 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
         <template v-if="tab === '估值'">
           <template v-if="!isIndex(o)">
             <TechnologyReview
-              v-if="techProfile(o.rating.source?.sector || o.sector || '')"
+              v-if="qualityScope(o.rating.source?.sector || o.sector || '') === 'corporate'"
               :rating="o.rating"
             />
+            <section class="stack bankQuality" v-if="o.rating.industry === '银行'">
+              <h3>银行质量 · 同期变化</h3>
+              <template v-if="o.rating.bank">
+                <small>{{ o.rating.bank.period }} 对比 {{ o.rating.bank.prior }} · 单位为百分点</small>
+                <div v-for="(change, i) in o.rating.bank.changes" :key="i" class="line">
+                  <span>{{ ['不良贷款率', '拨备覆盖率', '核心一级资本充足率', '净息差'][i] }}</span>
+                  <b>{{
+                    change == null
+                      ? '缺数据'
+                      : (change > 0 ? '+' : '') +
+                        fmt(change) +
+                        ' · ' +
+                        (change === 0 ? '持平' : change * (i === 0 ? -1 : 1) > 0 ? '改善' : '走弱')
+                  }}</b>
+                </div>
+                <small>不良贷款率下降为改善，其余三项上升为改善。已计入银行参考价，不重复加分。</small>
+              </template>
+              <small v-else>同期银行财报不足，暂不判断。银行沿用专属指标。</small>
+            </section>
             <RatingSteps :rating="o.rating" />
             <RouterLink to="/rules">查看行业权重、公式和历史检验</RouterLink></template
           >

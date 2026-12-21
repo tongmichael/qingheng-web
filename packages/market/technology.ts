@@ -1,4 +1,4 @@
-import { reviewSecurity, statementColumns, toStatements } from '../core/security-review'
+import { reviewSecurity, companyReview, statementColumns, toStatements } from '../core/security-review'
 import type { IndustrySnapshot } from '../core/industry-value'
 import { em, stockRE } from './providers/sources'
 
@@ -59,7 +59,7 @@ export async function fetchTechnologyInputs(code: string, day: string) {
   }
 }
 export type TechnologyInputs = Awaited<ReturnType<typeof fetchTechnologyInputs>>
-export function reviewTechnology(s: IndustrySnapshot, day: string, x: TechnologyInputs) {
+function verifyInputs(s: IndustrySnapshot, day: string, x: TechnologyInputs) {
   if (
     s.code !== x.code ||
     s.date !== day ||
@@ -70,5 +70,13 @@ export function reviewTechnology(s: IndustrySnapshot, day: string, x: Technology
     x.reports.code !== s.code
   )
     throw Error('证券、收盘日、收盘价或市销率与估值记录不一致')
+}
+export function checkCompany(s: IndustrySnapshot, day: string, x: TechnologyInputs) {
+  verifyInputs(s, day, x)
+  return companyReview(s, day, x)
+}
+
+export function reviewTechnology(s: IndustrySnapshot, day: string, x: TechnologyInputs) {
+  verifyInputs(s, day, x)
   return reviewSecurity(s, day, x).technology
 }

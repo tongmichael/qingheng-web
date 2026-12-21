@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { industryValue } from '../../packages/core/industry-value.ts'
 import { priceLabel, ratingTags } from '../../packages/core/rating-tags.ts'
-import { technologyStudy, techComparison } from '../../packages/core/tech-dcf.ts'
+import { technologyStudy, techComparison, researchScores } from '../../packages/core/tech-dcf.ts'
 const root = process.argv[2] || 'work/tech'
 const read = (k) => JSON.parse(readFileSync(join(root, k + '.json'), 'utf8'))
 const sample = read('sample')
@@ -159,6 +159,10 @@ for (const x of sample) {
       reverse: t.available ? t.pressureScore : null,
       implied: t.available && t.implied.growthPct !== null ? -t.implied.growthPct : null,
       quality: comp?.quality ?? null,
+      ...researchScores(v.score,t),
+      flagged:t.available?t.quality?.flag:null,
+      stress:t.available?t.stress:null,
+      qualityScore:t.available?t.quality?.score:null,
       fusion: comp?.score ?? null,
       noticeOnly: loose?.score ?? null,
       profile: t.available ? t.profile : null,
