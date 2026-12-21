@@ -1,0 +1,1274 @@
+{
+ "63": {
+  "base": {
+   "diff": 2.4358,
+   "aboveMedian": 51.39805
+  },
+  "peer": {
+   "diff": 2.67328,
+   "aboveMedian": 52.9069
+  },
+  "late": {
+   "diff": 3.62409,
+   "aboveMedian": 53.89878
+  },
+  "latePeer": {
+   "diff": 1.94536,
+   "aboveMedian": 54.59716
+  },
+  "sectors": [
+   {
+    "name": "食品饮料",
+    "n": 36,
+    "base": {
+     "diff": 0.62859,
+     "aboveMedian": 49.95098
+    },
+    "peer": {
+     "diff": 0.83807,
+     "aboveMedian": 46.66667
+    },
+    "fin": {
+     "diff": 0.74388,
+     "aboveMedian": 49.41176
+    },
+    "both": {
+     "diff": -0.37134,
+     "aboveMedian": 48.38235
+    }
+   },
+   {
+    "name": "银行",
+    "n": 37,
+    "base": {
+     "diff": -1.0328,
+     "aboveMedian": 39.81092
+    },
+    "peer": {
+     "diff": 0.24492,
+     "aboveMedian": 47.12885
+    },
+    "fin": null,
+    "both": null
+   },
+   {
+    "name": "保险",
+    "n": 5,
+    "base": {
+     "diff": -1.17765,
+     "aboveMedian": 36.36364
+    },
+    "peer": {
+     "diff": -0.8532,
+     "aboveMedian": 45.45455
+    },
+    "fin": null,
+    "both": null
+   },
+   {
+    "name": "电力设备",
+    "n": 36,
+    "base": {
+     "diff": 0.18177,
+     "aboveMedian": 45.98739
+    },
+    "peer": {
+     "diff": 0.69386,
+     "aboveMedian": 49.22269
+    },
+    "fin": {
+     "diff": -0.45262,
+     "aboveMedian": 47.21989
+    },
+    "both": {
+     "diff": -1.25681,
+     "aboveMedian": 47.83613
+    }
+   },
+   {
+    "name": "石油石化",
+    "n": 18,
+    "base": {
+     "diff": 7.37631,
+     "aboveMedian": 49.7549
+    },
+    "peer": {
+     "diff": 8.20199,
+     "aboveMedian": 55.02451
+    },
+    "fin": {
+     "diff": 7.05159,
+     "aboveMedian": 48.89706
+    },
+    "both": {
+     "diff": 3.87081,
+     "aboveMedian": 45.58824
+    }
+   },
+   {
+    "name": "家用电器",
+    "n": 38,
+    "base": {
+     "diff": 5.88329,
+     "aboveMedian": 57.82213
+    },
+    "peer": {
+     "diff": 8.22282,
+     "aboveMedian": 60.21008
+    },
+    "fin": {
+     "diff": 6.15483,
+     "aboveMedian": 58.92157
+    },
+    "both": {
+     "diff": 6.30427,
+     "aboveMedian": 57.59104
+    }
+   },
+   {
+    "name": "医药生物",
+    "n": 36,
+    "base": {
+     "diff": 0.7158,
+     "aboveMedian": 46.02941
+    },
+    "peer": {
+     "diff": 1.70892,
+     "aboveMedian": 50.78431
+    },
+    "fin": {
+     "diff": 0.7326,
+     "aboveMedian": 46.02941
+    },
+    "both": {
+     "diff": 0.44892,
+     "aboveMedian": 45.58824
+    }
+   },
+   {
+    "name": "农林牧渔",
+    "n": 41,
+    "base": {
+     "diff": 1.52276,
+     "aboveMedian": 53.59769
+    },
+    "peer": {
+     "diff": 1.62046,
+     "aboveMedian": 53.15126
+    },
+    "fin": {
+     "diff": 2.17381,
+     "aboveMedian": 55.15581
+    },
+    "both": {
+     "diff": 0.28614,
+     "aboveMedian": 54.1229
+    }
+   },
+   {
+    "name": "商贸零售",
+    "n": 25,
+    "base": {
+     "diff": 3.01387,
+     "aboveMedian": 54.53431
+    },
+    "peer": {
+     "diff": 3.35793,
+     "aboveMedian": 58.57843
+    },
+    "fin": {
+     "diff": 2.63943,
+     "aboveMedian": 53.92157
+    },
+    "both": {
+     "diff": 2.69601,
+     "aboveMedian": 51.71569
+    }
+   },
+   {
+    "name": "汽车",
+    "n": 29,
+    "base": {
+     "diff": 6.3041,
+     "aboveMedian": 52.10784
+    },
+    "peer": {
+     "diff": 5.94553,
+     "aboveMedian": 53.33333
+    },
+    "fin": {
+     "diff": 5.73036,
+     "aboveMedian": 51.47059
+    },
+    "both": {
+     "diff": 5.55762,
+     "aboveMedian": 51.51961
+    }
+   },
+   {
+    "name": "计算机",
+    "n": 18,
+    "base": {
+     "diff": 6.69512,
+     "aboveMedian": 57.47549
+    },
+    "peer": {
+     "diff": 8.32081,
+     "aboveMedian": 59.31373
+    },
+    "fin": {
+     "diff": 6.86972,
+     "aboveMedian": 58.21078
+    },
+    "both": {
+     "diff": 4.82436,
+     "aboveMedian": 56.98529
+    }
+   },
+   {
+    "name": "电子",
+    "n": 36,
+    "base": {
+     "diff": 1.32132,
+     "aboveMedian": 56.68768
+    },
+    "peer": {
+     "diff": 3.43626,
+     "aboveMedian": 58.61345
+    },
+    "fin": {
+     "diff": 0.47431,
+     "aboveMedian": 55.09804
+    },
+    "both": {
+     "diff": 1.15217,
+     "aboveMedian": 55.18207
+    }
+   },
+   {
+    "name": "公用事业",
+    "n": 12,
+    "base": {
+     "diff": 0.83903,
+     "aboveMedian": 50.73529
+    },
+    "peer": {
+     "diff": 1.61495,
+     "aboveMedian": 48.52941
+    },
+    "fin": {
+     "diff": -0.49499,
+     "aboveMedian": 49.26471
+    },
+    "both": {
+     "diff": -0.92658,
+     "aboveMedian": 47.05882
+    }
+   },
+   {
+    "name": "交通运输",
+    "n": 24,
+    "base": {
+     "diff": 1.00933,
+     "aboveMedian": 50
+    },
+    "peer": {
+     "diff": 2.67831,
+     "aboveMedian": 52.86765
+    },
+    "fin": {
+     "diff": 1.07117,
+     "aboveMedian": 49.31373
+    },
+    "both": {
+     "diff": 1.3102,
+     "aboveMedian": 48.62745
+    }
+   },
+   {
+    "name": "非银金融",
+    "n": 12,
+    "base": {
+     "diff": 1.40703,
+     "aboveMedian": 47.76119
+    },
+    "peer": {
+     "diff": 1.38289,
+     "aboveMedian": 54.47761
+    },
+    "fin": null,
+    "both": null
+   },
+   {
+    "name": "煤炭",
+    "n": 11,
+    "base": {
+     "diff": -1.75188,
+     "aboveMedian": 41.17647
+    },
+    "peer": {
+     "diff": 0.46634,
+     "aboveMedian": 45.58824
+    },
+    "fin": {
+     "diff": -1.63547,
+     "aboveMedian": 41.17647
+    },
+    "both": {
+     "diff": 1.61846,
+     "aboveMedian": 53.67647
+    }
+   },
+   {
+    "name": "房地产",
+    "n": 12,
+    "base": {
+     "diff": -0.94143,
+     "aboveMedian": 40.44118
+    },
+    "peer": {
+     "diff": -1.16725,
+     "aboveMedian": 34.55882
+    },
+    "fin": null,
+    "both": null
+   },
+   {
+    "name": "机械设备",
+    "n": 30,
+    "base": {
+     "diff": 2.97403,
+     "aboveMedian": 56.10294
+    },
+    "peer": {
+     "diff": 3.76087,
+     "aboveMedian": 54.48529
+    },
+    "fin": {
+     "diff": 2.57493,
+     "aboveMedian": 54.82843
+    },
+    "both": {
+     "diff": 2.17705,
+     "aboveMedian": 54.41176
+    }
+   },
+   {
+    "name": "基础化工",
+    "n": 41,
+    "base": {
+     "diff": 1.56495,
+     "aboveMedian": 52.79237
+    },
+    "peer": {
+     "diff": 0.00734,
+     "aboveMedian": 51.74195
+    },
+    "fin": {
+     "diff": 3.57461,
+     "aboveMedian": 52.85889
+    },
+    "both": {
+     "diff": 3.97762,
+     "aboveMedian": 54.71989
+    }
+   },
+   {
+    "name": "建筑材料",
+    "n": 18,
+    "base": {
+     "diff": -0.31023,
+     "aboveMedian": 46.56863
+    },
+    "peer": {
+     "diff": 0.30096,
+     "aboveMedian": 51.71569
+    },
+    "fin": {
+     "diff": 1.18559,
+     "aboveMedian": 49.5098
+    },
+    "both": {
+     "diff": 0.32615,
+     "aboveMedian": 50.36765
+    }
+   },
+   {
+    "name": "有色金属",
+    "n": 30,
+    "base": {
+     "diff": 1.53679,
+     "aboveMedian": 52.52451
+    },
+    "peer": {
+     "diff": -1.32108,
+     "aboveMedian": 52.62255
+    },
+    "fin": {
+     "diff": 1.59682,
+     "aboveMedian": 51.86275
+    },
+    "both": {
+     "diff": -0.43602,
+     "aboveMedian": 47.2549
+    }
+   },
+   {
+    "name": "社会服务",
+    "n": 27,
+    "base": {
+     "diff": 0.98791,
+     "aboveMedian": 47.05882
+    },
+    "peer": {
+     "diff": 1.39856,
+     "aboveMedian": 48.16176
+    },
+    "fin": {
+     "diff": -0.31354,
+     "aboveMedian": 44.70588
+    },
+    "both": {
+     "diff": 1.04497,
+     "aboveMedian": 46.47059
+    }
+   },
+   {
+    "name": "建筑装饰",
+    "n": 30,
+    "base": {
+     "diff": 7.35396,
+     "aboveMedian": 54.68137
+    },
+    "peer": {
+     "diff": 5.50952,
+     "aboveMedian": 55.12255
+    },
+    "fin": {
+     "diff": 6.45328,
+     "aboveMedian": 55.34314
+    },
+    "both": {
+     "diff": 3.68551,
+     "aboveMedian": 56.02941
+    }
+   },
+   {
+    "name": "国防军工",
+    "n": 29,
+    "base": {
+     "diff": 6.04655,
+     "aboveMedian": 54.38725
+    },
+    "peer": {
+     "diff": 6.39517,
+     "aboveMedian": 58.11275
+    },
+    "fin": {
+     "diff": 6.05814,
+     "aboveMedian": 54.82843
+    },
+    "both": {
+     "diff": 3.6316,
+     "aboveMedian": 53.97059
+    }
+   },
+   {
+    "name": "通信",
+    "n": 12,
+    "base": {
+     "diff": -3.84027,
+     "aboveMedian": 41.91176
+    },
+    "peer": {
+     "diff": -5.03894,
+     "aboveMedian": 49.26471
+    },
+    "fin": {
+     "diff": -3.74675,
+     "aboveMedian": 41.17647
+    },
+    "both": {
+     "diff": -2.70959,
+     "aboveMedian": 41.91176
+    }
+   },
+   {
+    "name": "传媒",
+    "n": 36,
+    "base": {
+     "diff": 8.5736,
+     "aboveMedian": 52.44398
+    },
+    "peer": {
+     "diff": 7.8861,
+     "aboveMedian": 57.7451
+    },
+    "fin": {
+     "diff": 10.08323,
+     "aboveMedian": 55.03501
+    },
+    "both": {
+     "diff": 7.841,
+     "aboveMedian": 58.41036
+    }
+   },
+   {
+    "name": "钢铁",
+    "n": 17,
+    "base": {
+     "diff": 3.11277,
+     "aboveMedian": 53.92157
+    },
+    "peer": {
+     "diff": 5.31046,
+     "aboveMedian": 55.88235
+    },
+    "fin": {
+     "diff": 3.39714,
+     "aboveMedian": 55.14706
+    },
+    "both": {
+     "diff": 4.80876,
+     "aboveMedian": 58.08824
+    }
+   },
+   {
+    "name": "轻工制造",
+    "n": 24,
+    "base": {
+     "diff": 0.1481,
+     "aboveMedian": 45.14706
+    },
+    "peer": {
+     "diff": 1.56603,
+     "aboveMedian": 48.38235
+    },
+    "fin": {
+     "diff": 0.21321,
+     "aboveMedian": 45.44118
+    },
+    "both": {
+     "diff": -0.63742,
+     "aboveMedian": 45.95588
+    }
+   },
+   {
+    "name": "美容护理",
+    "n": 15,
+    "base": {
+     "diff": 2.74411,
+     "aboveMedian": 46.76617
+    },
+    "peer": {
+     "diff": 3.13654,
+     "aboveMedian": 48.25871
+    },
+    "fin": {
+     "diff": 2.94132,
+     "aboveMedian": 47.51244
+    },
+    "both": {
+     "diff": 0.77721,
+     "aboveMedian": 47.51244
+    }
+   },
+   {
+    "name": "纺织服饰",
+    "n": 18,
+    "base": {
+     "diff": 0.02452,
+     "aboveMedian": 50.36765
+    },
+    "peer": {
+     "diff": 1.34154,
+     "aboveMedian": 52.32843
+    },
+    "fin": {
+     "diff": -0.64784,
+     "aboveMedian": 46.81373
+    },
+    "both": {
+     "diff": -0.49183,
+     "aboveMedian": 50.12255
+    }
+   },
+   {
+    "name": "环保",
+    "n": 12,
+    "base": {
+     "diff": 2.58859,
+     "aboveMedian": 48.52941
+    },
+    "peer": {
+     "diff": -0.64489,
+     "aboveMedian": 50
+    },
+    "fin": {
+     "diff": 1.43262,
+     "aboveMedian": 47.79412
+    },
+    "both": {
+     "diff": -2.08349,
+     "aboveMedian": 44.85294
+    }
+   },
+   {
+    "name": "综合",
+    "n": 6,
+    "base": {
+     "diff": -1.9897,
+     "aboveMedian": 62.12121
+    },
+    "peer": {
+     "diff": -7.63971,
+     "aboveMedian": 45.45455
+    },
+    "fin": {
+     "diff": -9.43846,
+     "aboveMedian": 55.26316
+    },
+    "both": {
+     "diff": -9.47858,
+     "aboveMedian": 42.10526
+    }
+   }
+  ]
+ },
+ "252": {
+  "base": {
+   "diff": 7.75373,
+   "aboveMedian": 50.36854
+  },
+  "peer": {
+   "diff": 9.10411,
+   "aboveMedian": 53.81303
+  },
+  "late": {
+   "diff": 5.64565,
+   "aboveMedian": 54.37135
+  },
+  "latePeer": {
+   "diff": -1.46203,
+   "aboveMedian": 54.02716
+  },
+  "sectors": [
+   {
+    "name": "食品饮料",
+    "n": 36,
+    "base": {
+     "diff": -2.95201,
+     "aboveMedian": 40.22599
+    },
+    "peer": {
+     "diff": -0.37872,
+     "aboveMedian": 42.20339
+    },
+    "fin": {
+     "diff": -4.11673,
+     "aboveMedian": 40.28249
+    },
+    "both": {
+     "diff": -4.0939,
+     "aboveMedian": 39.49153
+    }
+   },
+   {
+    "name": "银行",
+    "n": 37,
+    "base": {
+     "diff": -3.99882,
+     "aboveMedian": 40.51655
+    },
+    "peer": {
+     "diff": -1.51307,
+     "aboveMedian": 43.90638
+    },
+    "fin": null,
+    "both": null
+   },
+   {
+    "name": "保险",
+    "n": 5,
+    "base": {
+     "diff": -13.81416,
+     "aboveMedian": 17.24138
+    },
+    "peer": {
+     "diff": -6.88471,
+     "aboveMedian": 44.82759
+    },
+    "fin": null,
+    "both": null
+   },
+   {
+    "name": "电力设备",
+    "n": 36,
+    "base": {
+     "diff": -6.94575,
+     "aboveMedian": 42.79257
+    },
+    "peer": {
+     "diff": -2.34127,
+     "aboveMedian": 45.24617
+    },
+    "fin": {
+     "diff": -5.52512,
+     "aboveMedian": 45.14931
+    },
+    "both": {
+     "diff": -6.35848,
+     "aboveMedian": 45.67393
+    }
+   },
+   {
+    "name": "石油石化",
+    "n": 18,
+    "base": {
+     "diff": 16.6144,
+     "aboveMedian": 44.20904
+    },
+    "peer": {
+     "diff": 20.04838,
+     "aboveMedian": 49.43503
+    },
+    "fin": {
+     "diff": 17.74428,
+     "aboveMedian": 46.0452
+    },
+    "both": {
+     "diff": 10.70039,
+     "aboveMedian": 39.68927
+    }
+   },
+   {
+    "name": "家用电器",
+    "n": 38,
+    "base": {
+     "diff": 15.51215,
+     "aboveMedian": 59.62873
+    },
+    "peer": {
+     "diff": 20.6838,
+     "aboveMedian": 65.21388
+    },
+    "fin": {
+     "diff": 14.49385,
+     "aboveMedian": 59.43503
+    },
+    "both": {
+     "diff": 17.68264,
+     "aboveMedian": 60.18563
+    }
+   },
+   {
+    "name": "医药生物",
+    "n": 36,
+    "base": {
+     "diff": 1.29604,
+     "aboveMedian": 41.75141
+    },
+    "peer": {
+     "diff": 4.90881,
+     "aboveMedian": 47.00565
+    },
+    "fin": {
+     "diff": 3.03279,
+     "aboveMedian": 43.27684
+    },
+    "both": {
+     "diff": 0.85088,
+     "aboveMedian": 43.55932
+    }
+   },
+   {
+    "name": "农林牧渔",
+    "n": 41,
+    "base": {
+     "diff": 4.98416,
+     "aboveMedian": 59.94754
+    },
+    "peer": {
+     "diff": 9.47179,
+     "aboveMedian": 60.795
+    },
+    "fin": {
+     "diff": 6.41611,
+     "aboveMedian": 60.27038
+    },
+    "both": {
+     "diff": 8.00353,
+     "aboveMedian": 60.01816
+    }
+   },
+   {
+    "name": "商贸零售",
+    "n": 25,
+    "base": {
+     "diff": 14.88272,
+     "aboveMedian": 47.0339
+    },
+    "peer": {
+     "diff": 12.28353,
+     "aboveMedian": 53.67232
+    },
+    "fin": {
+     "diff": 15.83267,
+     "aboveMedian": 44.63277
+    },
+    "both": {
+     "diff": 16.22601,
+     "aboveMedian": 46.32768
+    }
+   },
+   {
+    "name": "汽车",
+    "n": 29,
+    "base": {
+     "diff": 30.16825,
+     "aboveMedian": 60.56497
+    },
+    "peer": {
+     "diff": 29.7054,
+     "aboveMedian": 62.14689
+    },
+    "fin": {
+     "diff": 30.70509,
+     "aboveMedian": 58.84181
+    },
+    "both": {
+     "diff": 27.64484,
+     "aboveMedian": 58.84181
+    }
+   },
+   {
+    "name": "计算机",
+    "n": 18,
+    "base": {
+     "diff": 21.87749,
+     "aboveMedian": 64.12429
+    },
+    "peer": {
+     "diff": 20.53737,
+     "aboveMedian": 67.23164
+    },
+    "fin": {
+     "diff": 22.70044,
+     "aboveMedian": 63.55932
+    },
+    "both": {
+     "diff": 16.40158,
+     "aboveMedian": 56.63842
+    }
+   },
+   {
+    "name": "电子",
+    "n": 36,
+    "base": {
+     "diff": 16.59423,
+     "aboveMedian": 61.62228
+    },
+    "peer": {
+     "diff": 25.08425,
+     "aboveMedian": 66.10169
+    },
+    "fin": {
+     "diff": 11.75881,
+     "aboveMedian": 60.33898
+    },
+    "both": {
+     "diff": 9.07384,
+     "aboveMedian": 58.41808
+    }
+   },
+   {
+    "name": "公用事业",
+    "n": 12,
+    "base": {
+     "diff": -2.67384,
+     "aboveMedian": 50.84746
+    },
+    "peer": {
+     "diff": 0.69936,
+     "aboveMedian": 45.76271
+    },
+    "fin": {
+     "diff": -4.26979,
+     "aboveMedian": 50.84746
+    },
+    "both": {
+     "diff": -2.23985,
+     "aboveMedian": 54.23729
+    }
+   },
+   {
+    "name": "交通运输",
+    "n": 24,
+    "base": {
+     "diff": 2.55583,
+     "aboveMedian": 50.08475
+    },
+    "peer": {
+     "diff": 5.78566,
+     "aboveMedian": 57.11864
+    },
+    "fin": {
+     "diff": 3.6679,
+     "aboveMedian": 51.35593
+    },
+    "both": {
+     "diff": 4.60869,
+     "aboveMedian": 52.9096
+    }
+   },
+   {
+    "name": "非银金融",
+    "n": 12,
+    "base": {
+     "diff": -0.51017,
+     "aboveMedian": 46.55172
+    },
+    "peer": {
+     "diff": 5.2377,
+     "aboveMedian": 62.93103
+    },
+    "fin": null,
+    "both": null
+   },
+   {
+    "name": "煤炭",
+    "n": 11,
+    "base": {
+     "diff": -4.69334,
+     "aboveMedian": 31.35593
+    },
+    "peer": {
+     "diff": 2.95436,
+     "aboveMedian": 43.22034
+    },
+    "fin": {
+     "diff": -4.7552,
+     "aboveMedian": 32.20339
+    },
+    "both": {
+     "diff": 6.98915,
+     "aboveMedian": 49.15254
+    }
+   },
+   {
+    "name": "房地产",
+    "n": 12,
+    "base": {
+     "diff": -14.27659,
+     "aboveMedian": 29.66102
+    },
+    "peer": {
+     "diff": -10.4701,
+     "aboveMedian": 27.9661
+    },
+    "fin": null,
+    "both": null
+   },
+   {
+    "name": "机械设备",
+    "n": 30,
+    "base": {
+     "diff": 9.14652,
+     "aboveMedian": 58.64407
+    },
+    "peer": {
+     "diff": 13.41351,
+     "aboveMedian": 62.28814
+    },
+    "fin": {
+     "diff": 7.82879,
+     "aboveMedian": 57.74011
+    },
+    "both": {
+     "diff": 7.00355,
+     "aboveMedian": 54.63277
+    }
+   },
+   {
+    "name": "基础化工",
+    "n": 41,
+    "base": {
+     "diff": 7.85612,
+     "aboveMedian": 55.92211
+    },
+    "peer": {
+     "diff": 1.78843,
+     "aboveMedian": 53.00646
+    },
+    "fin": {
+     "diff": 10.24462,
+     "aboveMedian": 54.78814
+    },
+    "both": {
+     "diff": 14.04729,
+     "aboveMedian": 58.19411
+    }
+   },
+   {
+    "name": "建筑材料",
+    "n": 18,
+    "base": {
+     "diff": 1.06898,
+     "aboveMedian": 44.49153
+    },
+    "peer": {
+     "diff": 6.4381,
+     "aboveMedian": 53.67232
+    },
+    "fin": {
+     "diff": 7.08963,
+     "aboveMedian": 45.0565
+    },
+    "both": {
+     "diff": 5.40557,
+     "aboveMedian": 44.0678
+    }
+   },
+   {
+    "name": "有色金属",
+    "n": 30,
+    "base": {
+     "diff": -5.52039,
+     "aboveMedian": 39.46328
+    },
+    "peer": {
+     "diff": -2.81779,
+     "aboveMedian": 41.27119
+    },
+    "fin": {
+     "diff": -2.9102,
+     "aboveMedian": 40.02825
+    },
+    "both": {
+     "diff": -2.71522,
+     "aboveMedian": 43.81356
+    }
+   },
+   {
+    "name": "社会服务",
+    "n": 27,
+    "base": {
+     "diff": -0.78632,
+     "aboveMedian": 34.40678
+    },
+    "peer": {
+     "diff": 5.63908,
+     "aboveMedian": 35.50847
+    },
+    "fin": {
+     "diff": -1.0332,
+     "aboveMedian": 35.25424
+    },
+    "both": {
+     "diff": -2.37056,
+     "aboveMedian": 35.76271
+    }
+   },
+   {
+    "name": "建筑装饰",
+    "n": 30,
+    "base": {
+     "diff": 22.11017,
+     "aboveMedian": 58.67232
+    },
+    "peer": {
+     "diff": 14.54478,
+     "aboveMedian": 57.48588
+    },
+    "fin": {
+     "diff": 21.03819,
+     "aboveMedian": 57.65537
+    },
+    "both": {
+     "diff": 10.66147,
+     "aboveMedian": 54.40678
+    }
+   },
+   {
+    "name": "国防军工",
+    "n": 29,
+    "base": {
+     "diff": 13.66004,
+     "aboveMedian": 54.49153
+    },
+    "peer": {
+     "diff": 14.25452,
+     "aboveMedian": 55.39548
+    },
+    "fin": {
+     "diff": 13.9999,
+     "aboveMedian": 54.54802
+    },
+    "both": {
+     "diff": 7.88176,
+     "aboveMedian": 56.0452
+    }
+   },
+   {
+    "name": "通信",
+    "n": 12,
+    "base": {
+     "diff": -15.84333,
+     "aboveMedian": 50
+    },
+    "peer": {
+     "diff": -35.15992,
+     "aboveMedian": 44.91525
+    },
+    "fin": {
+     "diff": -16.39676,
+     "aboveMedian": 49.15254
+    },
+    "both": {
+     "diff": -31.46766,
+     "aboveMedian": 40.67797
+    }
+   },
+   {
+    "name": "传媒",
+    "n": 36,
+    "base": {
+     "diff": 16.16014,
+     "aboveMedian": 54.98789
+    },
+    "peer": {
+     "diff": 17.67204,
+     "aboveMedian": 60.16949
+    },
+    "fin": {
+     "diff": 17.33509,
+     "aboveMedian": 54.66505
+    },
+    "both": {
+     "diff": 11.94077,
+     "aboveMedian": 57.50605
+    }
+   },
+   {
+    "name": "钢铁",
+    "n": 17,
+    "base": {
+     "diff": 5.14677,
+     "aboveMedian": 48.58757
+    },
+    "peer": {
+     "diff": 7.0198,
+     "aboveMedian": 58.19209
+    },
+    "fin": {
+     "diff": 5.07724,
+     "aboveMedian": 50.56497
+    },
+    "both": {
+     "diff": 5.09566,
+     "aboveMedian": 56.77966
+    }
+   },
+   {
+    "name": "轻工制造",
+    "n": 24,
+    "base": {
+     "diff": -6.13675,
+     "aboveMedian": 39.15254
+    },
+    "peer": {
+     "diff": -1.57177,
+     "aboveMedian": 40
+    },
+    "fin": {
+     "diff": -7.565,
+     "aboveMedian": 39.0678
+    },
+    "both": {
+     "diff": -14.05176,
+     "aboveMedian": 37.54237
+    }
+   },
+   {
+    "name": "美容护理",
+    "n": 15,
+    "base": {
+     "diff": -3.02433,
+     "aboveMedian": 34.1954
+    },
+    "peer": {
+     "diff": 6.76187,
+     "aboveMedian": 48.56322
+    },
+    "fin": {
+     "diff": -3.08881,
+     "aboveMedian": 35.05747
+    },
+    "both": {
+     "diff": -6.33267,
+     "aboveMedian": 36.78161
+    }
+   },
+   {
+    "name": "纺织服饰",
+    "n": 18,
+    "base": {
+     "diff": 15.27833,
+     "aboveMedian": 54.51977
+    },
+    "peer": {
+     "diff": 21.64578,
+     "aboveMedian": 62.00565
+    },
+    "fin": {
+     "diff": 15.43539,
+     "aboveMedian": 54.80226
+    },
+    "both": {
+     "diff": 18.10715,
+     "aboveMedian": 61.01695
+    }
+   },
+   {
+    "name": "环保",
+    "n": 12,
+    "base": {
+     "diff": 33.98772,
+     "aboveMedian": 66.94915
+    },
+    "peer": {
+     "diff": 23.7108,
+     "aboveMedian": 68.64407
+    },
+    "fin": {
+     "diff": 24.92599,
+     "aboveMedian": 64.40678
+    },
+    "both": {
+     "diff": 12.42423,
+     "aboveMedian": 58.47458
+    }
+   },
+   {
+    "name": "综合",
+    "n": 6,
+    "base": {
+     "diff": -31.16083,
+     "aboveMedian": 52.63158
+    },
+    "peer": {
+     "diff": -37.879,
+     "aboveMedian": 29.82456
+    },
+    "fin": {
+     "diff": -76.59044,
+     "aboveMedian": 37.93103
+    },
+    "both": {
+     "diff": -86.43337,
+     "aboveMedian": 20.68966
+    }
+   }
+  ]
+ }
+}

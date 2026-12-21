@@ -216,12 +216,22 @@ async function bankHistory(code: string): Promise<BankReport[]> {
     number(r.NET_INTEREST_MARGIN),
   ])
 }
-export async function getStock(code: string, q?: Quote | null, o?: Asset): Promise<Asset> {
+export async function getStock(
+  code: string,
+  q?: Quote | null,
+  o?: Asset,
+  cutoff?: string,
+): Promise<Asset> {
   if (!stockRE.test(code)) throw Error('请输入沪深 A 股或 920 开头的北交所股票代码')
   let [a, f] = await Promise.all([
     em(code, 'RPT_VALUEANALYSIS_DET', 'TRADE_DATE', 750).catch(() => []),
     em(code, 'RPT_LICO_FN_CPD', 'REPORTDATE', 14).catch(() => []),
   ])
+  if (cutoff) {
+    q = null
+    a = a.filter((r) => r.TRADE_DATE.slice(0, 10) <= cutoff)
+    f = f.filter((r) => r.NOTICE_DATE && r.NOTICE_DATE.slice(0, 10) <= cutoff)
+  }
   if (!a.length && !q) throw Error('代码无效或行情服务暂不可用')
   a.reverse()
   let series = a.map((x): Point => [x.TRADE_DATE.slice(0, 10), +x.CLOSE_PRICE]).filter((x) => x[1] > 0)

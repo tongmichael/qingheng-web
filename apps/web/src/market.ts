@@ -10,7 +10,8 @@ import {
   fetchStock,
   stockRE,
 } from '../../../packages/market'
-import { completedDay, evaluate } from '@core/research'
+import additional from '../../../packages/market/data/starter.json'
+import { completedDay, evaluate, publicRating } from '@core/research'
 import {
   defaults,
   isIndex,
@@ -76,16 +77,32 @@ export const useMarket = defineStore('market', () => {
   const failed = ref<string[]>([])
   const pool = shallowRef<Pool>(snapshot()),
     busy = ref(false)
-  const extras = shallowRef<Asset[]>([])
+  // Unversioned browsers with saved data keep the original pool and all user overrides.
+  const version = read<number>('poolVersion', 0)
+  const legacy =
+    version === 1 ||
+    (!version &&
+      ['stars', 'added', 'removed', 'pref', 'account', 't1'].some((k) => read(k, null) !== null))
+  if (!version) save('poolVersion', legacy ? 1 : 2)
+  const starters = legacy ? [] : (additional as unknown as Asset[])
+  const defaultsKeys = new Set(
+    legacy
+      ? seed.rows.map(keyOf)
+      : ['600036', '600900', '601088', '600941', '002384', ...starters.map(keyOf)],
+  )
+  const archive = new Map(archiveBook)
+  for (const o of starters) {
+    const row = o.valuationRows?.find(
+      (r) => r.code === o.code && r.date === archiveDate && r.close === o.close,
+    )
+    if (row) archive.set(o.code, publicRating(row, archiveDate))
+  }
+  const extras = shallowRef<Asset[]>(starters)
   const ratingDay = computed(() => completedDay(pool.value.benchmark) ?? archiveDate)
   const archiveMode = computed(() => ratingDay.value === archiveDate)
   const inventory = computed(() =>
     [...pool.value.rows, ...extras.value].map((o) =>
-      evaluate(
-        o,
-        ratingDay.value,
-        archiveMode.value && !isIndex(o) ? archiveBook.get(o.code) : undefined,
-      ),
+      evaluate(o, ratingDay.value, archiveMode.value && !isIndex(o) ? archive.get(o.code) : undefined),
     ),
   )
   const savedKeys = z.array(z.string().regex(/^(?:sz)?\d{6}$/))
@@ -93,7 +110,7 @@ export const useMarket = defineStore('market', () => {
     savedKeys.safeParse(
       read(
         'added',
-        stars.value.filter((c) => !seed.rows.some((o) => o.code === c)),
+        stars.value.filter((c) => !defaultsKeys.has(c)),
       ),
     ).data ?? [],
   )
@@ -103,12 +120,10 @@ export const useMarket = defineStore('market', () => {
       .safeParse(read('removed', [])).data ?? [],
   )
   const contains = (key: string) =>
-    !removed.value.some((r) => r.key === key) &&
-    (seed.rows.some((o) => keyOf(o) === key) || added.value.includes(key))
+    !removed.value.some((r) => r.key === key) && (defaultsKeys.has(key) || added.value.includes(key))
   const list = computed(() => inventory.value.filter((o) => contains(keyOf(o))))
   function add(key: string) {
-    if (!seed.rows.some((o) => keyOf(o) === key) && !added.value.includes(key))
-      added.value = [key, ...added.value]
+    if (!defaultsKeys.has(key) && !added.value.includes(key)) added.value = [key, ...added.value]
     removed.value = removed.value.filter((r) => r.key !== key)
     save('added', added.value)
     save('removed', removed.value)
@@ -203,7 +218,9 @@ export const useMarket = defineStore('market', () => {
     if (row.date < (extras.value.find((a) => a.code === code)?.date ?? ''))
       throw Error('新报价早于现有行情')
     failed.value = failed.value.filter((c) => c !== code)
-    extras.value = [row, ...extras.value.filter((a) => a.code !== code)]
+    extras.value = extras.value.some((a) => a.code === code)
+      ? extras.value.map((a) => (a.code === code ? row : a))
+      : [row, ...extras.value]
   }
   async function refresh(force = false) {
     if (busy.value) return
@@ -226,7 +243,8 @@ export const useMarket = defineStore('market', () => {
           [
             ...Object.keys(account.value.holdings),
             ...stars.value.filter((s) => !next.rows.some((o) => o.code === s) && contains(s)),
-            ...added.value,
+            ...added.value.filter((k) => !next.rows.some((o) => keyOf(o) === k)),
+            ...starters.map(keyOf).filter(contains),
           ].map((c) => c.replace(/^sz/, '')),
         ),
       ].filter((c) => stockRE.test(c) && !next.rows.some((x) => !isIndex(x) && x.code === c))

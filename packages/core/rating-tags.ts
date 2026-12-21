@@ -119,3 +119,46 @@ export function ratingTags(v: IndustryValue, x: ActionInput) {
   if (meetsPriceTest(v.score, pub.price)) return result('可考虑买入', '相对低估、评分及独立检查均通过')
   return result('观察', '未达到低估和65分的双重条件')
 }
+
+/** 一句话只解释公开收盘评级，不取个人仓位或即时价。 */
+export function plainValuation(name: string, v: IndustryValue, isFund: boolean, stale: boolean) {
+  if (isFund) return name + '跟踪的是一篮子股票，不能按单家公司的标准判断贵不贵。'
+  const labels = priceLabel(v)
+  if (stale) return name + '的估值数据已过期，请先刷新行情再判断现在贵不贵。'
+  if (!labels.price || v.premiumPct === null) {
+    const reason = v.notes.some((n) => n.includes('24个月') || n.includes('历史倍数'))
+      ? '可用的历史记录太少'
+      : v.notes.some((n) => n.includes('行业'))
+        ? '暂时缺少适用的行业标准'
+        : '目前可核实的数据不足'
+    return name + reason + '，暂时无法判断贵不贵。'
+  }
+  const plain = {
+    估值过低: '明显偏便宜',
+    估值偏低: '偏便宜',
+    估值合理: '接近平常水平',
+    估值偏高: '偏贵',
+    估值过高: '明显偏贵',
+  }[labels.price]
+  const direction = v.premiumPct < 0 ? '低' : '高'
+  const amount =
+    labels.price === '估值合理'
+      ? ''
+      : '，收盘价比参考价' + direction + '约' + Number(Math.abs(v.premiumPct).toFixed(1)) + '%'
+  const warning =
+    labels.condition === '倍数分歧'
+      ? '，但不同指标的判断不一致'
+      : labels.condition === '盈利待核'
+        ? '，但还要核实公司是否赚钱'
+        : labels.condition === '有限参考'
+          ? '，不过可用的判断依据有限'
+          : v.bank &&
+              v.bank.changes.filter((c, i) => c !== null && (i === 0 ? c > 0 : c < 0)).length >= 2
+            ? '，同时有多项银行经营指标走弱'
+            : v.premiumPct <= -10
+              ? '，还要看看公司的赚钱能力有没有变差'
+              : ''
+  return (
+    '按' + v.asOf + '收盘价和近三年的估值记录看，' + name + '的估值' + plain + amount + warning + '。'
+  )
+}

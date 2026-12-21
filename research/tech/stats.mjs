@@ -98,4 +98,4 @@ function test(input, h, k = 'score', mode = 'ret', min = 5) {
     ]),
   }
 }
-export { test, mean, med, pct, group }
+export { test, mean, med, pct, group, hac }

@@ -1,4 +1,4 @@
-import { buyAdvice, priceLabel } from './rating-tags'
+import { plainValuation, buyAdvice, priceLabel } from './rating-tags'
 import { technical } from './indicators'
 import { type Asset, type Benchmark } from './types'
 import { industryValue, type IndustrySnapshot, type IndustryValue } from './industry-value'
@@ -85,6 +85,7 @@ export function evaluate(o: Asset, asOf: string, archived?: Rating) {
     vol,
     ma: tech.sma200,
     rating,
+    summary: plainValuation(o.name, rating, isIndex(o), age(rating.asOf) > 7),
     points: rating.score,
     advice: buyAdvice(labels, rating.score, isIndex(o), age(rating.asOf) > 7),
     labels,

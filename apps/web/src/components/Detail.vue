@@ -58,6 +58,10 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
             o.etf ? '对应 ETF ' + o.etf : ''
           }}</small
         >
+        <div class="oneLine">
+          <b>一句话评估</b>
+          <p>{{ o.summary }}</p>
+        </div>
         <div v-if="!isIndex(o)" class="adviceDetail">
           <div class="row">
             <b>买入建议</b><span class="buyAdvice" :class="o.advice.tone">{{ o.advice.label }}</span
@@ -386,3 +390,22 @@ const yi = (x: number | null) => (x == null ? '—' : fmt(x / 1e8))
     </section>
   </dialog>
 </template>
+
+<style scoped>
+.oneLine {
+  padding: 13px 16px;
+  border-radius: 11px;
+  background: #e7f5f1;
+  color: #164c46;
+  line-height: 1.65;
+}
+.oneLine b {
+  font-size: 0.81rem;
+  color: #06665a;
+}
+.oneLine p {
+  margin-top: 3px;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+</style>

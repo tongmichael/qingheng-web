@@ -11,6 +11,7 @@ import ScoreHint from '../components/ScoreHint.vue'
 import { useMarket, keyOf } from '../market'
 import { fmt, pct, tone, csv, badge } from '../format'
 import Chart from '../components/Chart.vue'
+import AddStock from '../components/AddStock.vue'
 import Detail from '../components/Detail.vue'
 const ElTableColumn = BaseColumn<Analysis>
 const std = useStandard()
@@ -209,6 +210,7 @@ function clear() {
 }
 </script>
 <template>
+  <AddStock @added="(key, name) => changePool(key, name, false)" @open="show" />
   <section class="card indexPanel">
     <div class="indexIntro">
       <select aria-label="查看指数" class="bare" v-model="focus">
@@ -257,7 +259,7 @@ function clear() {
         <label class="search"
           ><Search :size="17" /><input
             v-model="q"
-            placeholder="名称、股票或 ETF 代码"
+            placeholder="筛选池内标的或 ETF"
             aria-label="搜索标的"
             maxlength="24" /><button
             type="button"
@@ -280,8 +282,7 @@ function clear() {
           v-for="g in [
             '全部',
             '自选',
-            '宽基',
-            '红利',
+            ...['宽基', '红利'].filter((g) => m.list.some((o) => o.group === g) || group === g),
             '银行',
             '央企',
             '科技',
@@ -452,6 +453,7 @@ function clear() {
       </div>
     </details>
     <p class="footnote">
+      标的池、自选和模拟记录仅保存在当前浏览器，换浏览器或设备不会自动同步。<br />
       {{ m.report }} <span v-if="m.failed.length">· 未能载入 {{ m.failed.join('、') }}</span>
     </p>
   </section>

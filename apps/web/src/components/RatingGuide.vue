@@ -5,6 +5,7 @@ import { candidateScore, priceTags, labelVersion } from '@core/rating-tags'
 import { technologyVersion, techProfiles } from '@core/tech-dcf'
 import { industryVersion, sectors } from '@core/industry-value'
 import { archiveBook, archiveDate, seed } from '../../../../packages/market'
+import IndustryEvidence from './IndustryEvidence.vue'
 import RatingSteps from './RatingSteps.vue'
 import { fmt, badge } from '../format'
 const price = ref(8),
@@ -263,6 +264,7 @@ const labels = [
     </p>
     <small>这套筛选未经独立买点验证，不代表上涨概率，也不会触发下单。</small>
   </section>
+  <IndustryEvidence />
   <section class="card stack prose qualityGuide">
     <h2>企业质量和低估风险怎么看？</h2>
     <p>

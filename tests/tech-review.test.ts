@@ -12,7 +12,7 @@ import {
   techComparison,
 } from '../packages/core/tech-dcf'
 import { type IndustrySnapshot, industryValue, type Multiple } from '../packages/core/industry-value'
-import { priceLabel, ratingTags } from '../packages/core/rating-tags'
+import { plainValuation, priceLabel, ratingTags } from '../packages/core/rating-tags'
 import {
   companyReview,
   qualityScope,
@@ -202,4 +202,21 @@ test('非金融财务检查不依赖正市销率，专属行业与错日不能�
   assert.throws(() => companyReview(item, day, { ...extra, date: '2026-05-19' }))
   assert.throws(() => companyReview(item, day, { ...extra, reports: { ...filings, code: '000001' } }))
   assert.throws(() => companyReview({ ...item, riskWarning: true }, day, extra))
+})
+
+test('一句话评估严格沿用五档，过期、无数据与指数均不作价格判断', () => {
+  for (const [p, text] of [
+    [0.55, '明显偏便宜'],
+    [0.85, '偏便宜'],
+    [1, '接近平常水平'],
+    [1.25, '偏贵'],
+    [1.55, '明显偏贵'],
+  ] as const) {
+    const v = industryValue(asset(p), day)
+    assert.ok(plainValuation('样例', v, false, false).includes(text))
+    assert.ok(plainValuation('样例', v, false, true).includes('已过期'))
+    assert.ok(plainValuation('指数', v, true, false).includes('一篮子'))
+  }
+  const v = industryValue({ ...asset(1), history: [] }, day)
+  assert.ok(plainValuation('样例', v, false, false).includes('无法判断'))
 })

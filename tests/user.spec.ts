@@ -1,7 +1,14 @@
 import { test, expect, type Page } from '@playwright/test'
 const errors: string[] = []
 const btn = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-test.beforeEach(async ({ page }) => {
+// Keep legacy grids for scenarios exercising the original indices, banks and long scroll.
+async function oldPool(p: Page) {
+  await p.addInitScript(() => {
+    if (!localStorage.getItem('qh1poolVersion')) localStorage.setItem('qh1stars', '[]')
+  })
+}
+test.beforeEach(async ({ page }, info) => {
+  if (/^(看分数提示|两位访客|标的池横向|买入建议)/.test(info.title)) await oldPool(page)
   errors.length = 0
   page.on('pageerror', (e) => errors.push(e.message))
   if (!process.env.LIVE)
@@ -38,6 +45,7 @@ test('看分数提示、筛选、同码和单股详情', async ({ page: p }) => 
   const d = p.getByRole('dialog')
   await expect(d).toContainText('招商银行')
   await expect(d).toContainText('估值合理')
+  await expect(d.locator('.oneLine')).toContainText('接近平常水平')
   for (const field of ['当前估值', 'RSI 14', 'MACD', '股息率', 'PE 分位', '中证指数官方样本'])
     await expect(d).toContainText(field)
   await d.getByRole('button', { name: '60日' }).click()
@@ -184,7 +192,7 @@ test('实时取数、添加池外股票、刷新并复查标的', async ({ page:
   const requests: string[] = []
   p.on('request', (r) => requests.push(r.url()))
   await p.goto('/')
-  await expect(p.locator('.sync')).toContainText('22/22', { timeout: 50000 })
+  await expect(p.locator('.sync')).toContainText('16/16', { timeout: 50000 })
   const from = requests.length
   await p.getByLabel('搜索标的').fill('600519')
   await btn(p, '查询').click()
@@ -194,9 +202,9 @@ test('实时取数、添加池外股票、刷新并复查标的', async ({ page:
   await expect(p.locator('.research tbody tr')).toHaveCount(0)
   await btn(p, '查询').click()
   await btn(p, '加入标的').click()
-  await expect(p.locator('.research tbody tr')).toHaveCount(17)
+  await expect(p.locator('.research tbody tr')).toHaveCount(11)
   await btn(p, '刷新行情').click()
-  await expect(p.locator('.sync')).toContainText('23/23', { timeout: 50000 })
+  await expect(p.locator('.sync')).toContainText('17/17', { timeout: 50000 })
   await expect(p.locator('.footnote')).toContainText('未更新 0 项')
   await p.getByLabel('搜索标的').fill('000001')
   await btn(p, '查询').click()
@@ -207,7 +215,7 @@ test('实时取数、添加池外股票、刷新并复查标的', async ({ page:
   await expect(p.getByRole('dialog')).toContainText('对应 ETF 512050')
   await p.goto('/#/')
   await p.reload()
-  await expect(p.locator('.sync')).toContainText('23/23', { timeout: 45000 })
+  await expect(p.locator('.sync')).toContainText('17/17', { timeout: 45000 })
   await expect(p.locator('.research tbody')).toContainText('贵州茅台')
 })
 
@@ -237,6 +245,7 @@ test('两位访客偏好和持仓不同，16 个标的综合分与个股详情�
   expect(original.scores.filter((r) => /\d/.test(r[1] ?? ''))).toHaveLength(10)
   expect(original.signal).toBe('估值偏高')
   const second = await browser.newPage()
+  await oldPool(second)
   try {
     await second.goto('/#/plan')
     await second.getByLabel('权益上限 (%)', { exact: true }).fill('77')
@@ -342,12 +351,13 @@ test('按需展示科技股增长测算，价格标签与分歧分开', async ({
     if (r.url().includes('RPT_F10_FINANCE_G')) calls.push(r.url())
   })
   await p.goto('/#/market')
-  await expect(p.locator('.research tbody tr')).toHaveCount(16)
+  await expect(p.locator('.research tbody tr')).toHaveCount(10)
   await expect(p.locator('.sync')).not.toContainText('正在更新', { timeout: 50000 })
   await p.locator('.name').filter({ hasText: '东山精密' }).first().click()
   const dialog = p.getByRole('dialog')
   await expect(dialog.locator('.tag')).toHaveText('估值偏高')
   await expect(dialog).toContainText('倍数分歧')
+  await expect(dialog.locator('.oneLine')).toContainText('不同指标的判断不一致')
   expect(calls.length).toBe(0)
   await btn(p, '查看增长测算 →').click()
   const tech = dialog.locator('.techReview')
@@ -428,6 +438,7 @@ test('过期的收盘存档不继续给出买入候选或观察意见', async ({
   await expect(row.locator('.buyAdvice')).toHaveText('暂不判断')
   await row.locator('.buyAdvice').click()
   await expect(p.locator('.adviceDetail')).toContainText('估值已过期')
+  await expect(p.locator('.oneLine')).toContainText('已过期')
 })
 
 test('当前估值和反向测算使用同日价格，合成财报可显示经营检查', async ({ page: p }) => {
@@ -490,4 +501,87 @@ test('电力企业使用营业质量检查，银行使用专属指标', async ({
     await expect(d.locator('.growthCases')).toHaveCount(0)
     await btn(p, '关闭详情').click()
   }
+})
+
+test('顶部添加股票支持简称和代码，防重复、可恢复，不误选同码指数', async ({ page: p }) => {
+  test.skip(!!process.env.LIVE)
+  await p.setViewportSize({ width: 375, height: 800 })
+  await p.goto('/#/market')
+  const box = p.getByRole('region', { name: '添加股票' })
+  const input = box.getByRole('textbox')
+  await expect(input).toBeInViewport()
+  await input.fill('茅台')
+  await expect(box.getByRole('button', { name: '加入标的池 贵州茅台' })).toBeVisible()
+  await input.fill('000001')
+  await expect(box).toContainText('平安银行')
+  await expect(box).not.toContainText('上证指数')
+  await input.fill('招商银行')
+  await expect(box).toContainText('已在池中')
+  await expect(p.locator('.research tbody tr')).toHaveCount(10)
+  p.once('dialog', (d) => d.accept())
+  await btn(p, '移除标的招商银行').click()
+  await expect(p.locator('.research tbody tr')).toHaveCount(9)
+  await btn(p, '加入标的池 招商银行').click()
+  await expect(box).toContainText('已在池中')
+  await expect(p.locator('.research tbody tr')).toHaveCount(10)
+  await input.fill('999999')
+  await expect(box).toContainText('未匹配')
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThan(2)
+})
+test('顶部直接添加池外个股，刷新后仍在池中', async ({ page: p }) => {
+  test.skip(!process.env.LIVE)
+  await p.goto('/#/market')
+  await expect(p.locator('.sync')).not.toContainText('正在更新', { timeout: 50000 })
+  const box = p.getByRole('region', { name: '添加股票' })
+  await box.getByRole('textbox').fill('600519')
+  await btn(p, '加入标的池 贵州茅台').click()
+  await expect(box).toContainText('已在池中', { timeout: 40000 })
+  await expect(p.locator('.research tbody tr')).toHaveCount(11)
+  await p.reload()
+  await expect(p.locator('.research tbody')).toContainText('贵州茅台', { timeout: 50000 })
+})
+
+test('行业回测切换和逐行业结果', async ({ page: p }) => {
+  await p.goto('/#/rules')
+  const e = p.locator('.evidence')
+  await expect(e).toContainText('53.81%')
+  await e.locator('summary').click()
+  await expect(e.locator('tbody tr')).toHaveCount(32)
+  await e.getByLabel('行业回测周期').selectOption('63')
+  await e.getByLabel('行业回测指标').selectOption('diff')
+  await expect(e.locator('.scoreGrid')).toContainText('2.67')
+})
+
+test('新访客十个行业，已有标的池保留旧名单与增删', async ({ page: p }) => {
+  await p.goto('/#/market')
+  const grid = p.locator('.research tbody')
+  await expect(grid.locator('tr')).toHaveCount(10)
+  for (const name of [
+    '招商银行',
+    '中国移动',
+    '中国神华',
+    '长江电力',
+    '东山精密',
+    '五粮液',
+    '宁德时代',
+    '美的集团',
+    '恒瑞医药',
+    '比亚迪',
+  ])
+    await expect(grid).toContainText(name)
+  await expect(p.getByLabel('查看指数').locator('option')).toHaveCount(7)
+  await btn(p, '加入自选五粮液').click()
+  await p.reload()
+  await expect(grid.locator('tr')).toHaveCount(10)
+  await expect(btn(p, '移出自选五粮液')).toBeVisible()
+  await p.evaluate(() => {
+    localStorage.removeItem('qh1poolVersion')
+    localStorage.setItem('qh1stars', JSON.stringify(['601398']))
+    localStorage.setItem('qh1removed', JSON.stringify([{ key: '600036', name: '招商银行' }]))
+  })
+  await p.reload()
+  await expect(grid.locator('tr')).toHaveCount(15)
+  await expect(grid).not.toContainText('招商银行')
+  await expect(btn(p, '移出自选工商银行')).toBeVisible()
+  await expect(grid).toContainText('沪深300')
 })
